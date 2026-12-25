@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 8 Notes: Subqueries &amp; CTEs | IntelliBI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3F7FC; --surface:#FFFFFF; --ink:#0E1F40; --ink2:#45526B; --ink3:#6E7A90;
+  --line:#DCE4EF; --line2:#EAF0F7;
+  --blue:#2A6FDB; --blue-soft:#E7F0FD; --teal:#0E9F97; --teal-soft:#E2F6F4;
+  --violet:#6B5FE0; --violet-soft:#EEECFD;
+  --hl:#FFE14D; --red:#D33C43; --red-soft:#FDECEC; --green:#1C8C5A; --green-soft:#E5F5EC;
+  --code:#F2F6FC;
+  --font:'Lexend',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',Consolas,'Courier New',monospace;
+  --rail:282px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:16.5px;line-height:1.65;font-weight:350;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line);height:64px;display:flex;align-items:center;gap:16px;padding:0 20px}
+.topbar img{height:26px;display:block}
+.topbar .mod{display:flex;flex-direction:column;line-height:1.2;border-left:1px solid var(--line);padding-left:16px}
+.topbar .mod b{font-weight:600;font-size:15px}
+.topbar .mod span{font-size:12.5px;color:var(--ink3)}
+.topbar .spacer{flex:1}
+.topbar .count{font-size:13px;color:var(--ink2);white-space:nowrap;display:flex;gap:14px}
+.topbar .count .cur{color:var(--ink);font-weight:500}
+.menu-btn{display:none;border:1px solid var(--line);background:#fff;border-radius:10px;height:38px;padding:0 12px;font-size:14px;color:var(--ink);cursor:pointer}
+.progress{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:transparent}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width .5s ease}
+
+/* ---------- layout ---------- */
+.shell{display:grid;grid-template-columns:var(--rail) 1fr;min-height:calc(100vh - 64px)}
+.rail{position:sticky;top:64px;height:calc(100vh - 64px);overflow:auto;background:var(--surface);border-right:1px solid var(--line);padding:18px 14px 24px}
+.rail h2{font-size:13px;font-weight:500;color:var(--ink3);margin:6px 10px 10px}
+.rail ol{list-style:none;margin:0;padding:0}
+.rail li button{width:100%;display:flex;align-items:flex-start;gap:10px;text-align:left;background:none;border:0;border-radius:10px;padding:9px 10px;color:var(--ink2);font-size:14.5px;line-height:1.35;cursor:pointer}
+.rail li button:hover{background:var(--line2);color:var(--ink)}
+.rail .n{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;border:1.5px solid var(--line);color:var(--ink3);background:#fff;transition:all .25s}
+.rail li.done .n{background:var(--teal);border-color:var(--teal);color:#fff}
+.rail li.active button{background:var(--teal-soft);color:var(--ink);font-weight:500}
+.rail li.active .n{border-color:var(--teal);color:var(--teal)}
+.rail li.done.active .n{color:#fff}
+.rail .sep{height:1px;background:var(--line);margin:10px 8px}
+.rail .note{font-size:12.5px;color:var(--ink3);margin:14px 10px 0;line-height:1.5}
+
+main{padding:36px 28px 40px;min-width:0}
+.page{display:none;max-width:800px;margin:0 auto}
+.page.active{display:block;animation:enter .35s ease both}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- page header ---------- */
+.kicker{font-size:14px;color:var(--teal);font-weight:500;margin:0 0 6px}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.15;font-weight:650;letter-spacing:-.02em;margin:0 0 12px}
+.lead{font-size:18px;color:var(--ink2);margin:0 0 26px;max-width:66ch}
+h3{font-size:20px;font-weight:600;margin:30px 0 10px;letter-spacing:-.01em}
+h4{font-size:16.5px;font-weight:600;margin:22px 0 6px}
+p{margin:0 0 14px;max-width:70ch}
+ul,ol{margin:0 0 16px;padding-left:22px}
+li{margin:4px 0}
+strong,b{font-weight:600}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);border:1px solid var(--line2);padding:1px 6px;border-radius:6px;white-space:nowrap}
+
+/* ---------- tabs (parts) ---------- */
+.parts{margin-top:6px}
+.tablist{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 22px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.tablist button{border:0;background:none;border-radius:10px;padding:8px 13px;font-size:14px;color:var(--ink2);cursor:pointer;display:flex;align-items:center;gap:8px}
+.tablist button .d{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;background:var(--line2);color:var(--ink3)}
+.tablist button:hover{background:var(--line2)}
+.tablist button[aria-selected="true"]{background:var(--ink);color:#fff}
+.tablist button[aria-selected="true"] .d{background:var(--hl);color:var(--ink)}
+.panel{display:none}
+.panel.show{display:block;animation:enter .3s ease both}
+.nextpart{margin-top:26px;display:flex;justify-content:flex-end}
+.nextpart button,.btn{border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:12px;padding:10px 16px;font-size:14.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.nextpart button:hover,.btn:hover{background:var(--ink);color:#fff}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:hover{background:var(--blue);border-color:var(--blue)}
+svg.ic{width:16px;height:16px;flex:none}
+
+/* ---------- surfaces ---------- */
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin:0 0 18px}
+.remember{margin:20px 0;font-size:18px;line-height:1.55;font-weight:450}
+.remember mark{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%) no-repeat 0 0/0% 100%;color:inherit;padding:0 2px;transition:background-size 1s cubic-bezier(.6,.05,.3,1) .25s}
+.remember.on mark{background-size:100% 100%}
+.remember small{display:block;font-size:13px;color:var(--ink3);font-weight:400;margin-bottom:2px}
+.callout{border-radius:14px;padding:14px 18px;margin:16px 0;font-size:15.5px}
+.callout p:last-child,.callout ul:last-child{margin-bottom:0}
+.callout .t{font-weight:600;display:block;margin-bottom:4px}
+.warn{background:var(--red-soft);border-left:4px solid var(--red)}
+.tip{background:var(--teal-soft);border-left:4px solid var(--teal)}
+.info{background:var(--blue-soft);border-left:4px solid var(--blue)}
+.say{background:var(--violet-soft);border-left:4px solid var(--violet);font-style:normal}
+
+/* ---------- tables ---------- */
+.tw{overflow-x:auto;margin:10px 0 20px;border:1px solid var(--line);border-radius:14px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.45}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line2)}
+th{background:#F7FAFE;font-weight:600;color:var(--ink);font-size:13.5px}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.ok{color:var(--green);font-weight:600}.bad{color:var(--red);font-weight:600}.meh{color:#B26A00;font-weight:600}
+
+/* ---------- code ---------- */
+.codebox{position:relative;margin:12px 0 20px;border:1px solid var(--line);border-radius:14px;background:var(--code);overflow:hidden}
+.codebox .bar{display:flex;align-items:center;justify-content:space-between;padding:7px 10px 7px 14px;border-bottom:1px solid var(--line);background:#EAF0F9;font-size:12.5px;color:var(--ink3)}
+.copy{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;color:var(--ink2);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.copy:hover{border-color:var(--blue);color:var(--blue)}
+.copy.done{border-color:var(--green);color:var(--green)}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;line-height:1.6;color:#1C2A45;tab-size:4}
+.k{color:#2350C8;font-weight:600}.s{color:#B4470E}.c{color:#6F7D93;font-style:italic}.num{color:#0B857C}.id{color:#7A3EC8}.fn{color:#A0287A}
+
+/* ---------- reveal (check yourself / answers) ---------- */
+.check{margin-top:38px;border-top:2px dashed var(--line);padding-top:22px}
+.check h3{margin-top:0}
+details.q{background:#fff;border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+details.q summary{list-style:none;cursor:pointer;padding:14px 18px;font-weight:450;display:flex;gap:12px;align-items:flex-start}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary .qt{flex:1;min-width:0}
+details.q summary code{white-space:normal;word-break:break-word}
+details.q summary .qn{flex:0 0 26px;height:26px;border-radius:8px;background:var(--violet-soft);color:var(--violet);display:grid;place-items:center;font-size:13px;font-weight:600}
+details.q summary .hint{margin-left:auto;font-size:12.5px;color:var(--ink3);white-space:nowrap;padding-top:3px}
+details.q[open] summary .hint{color:var(--teal)}
+details.q .a{padding:0 18px 16px 56px;color:var(--ink2);font-size:15.5px}
+details.q[open]{border-color:var(--teal)}
+
+/* type picker */
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:12px 0 20px}
+.picker details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.picker summary{list-style:none;font-family:var(--mono);font-size:14px;font-weight:600;display:flex;justify-content:space-between}
+.picker summary::-webkit-details-marker{display:none}
+.picker summary::after{content:"?";color:var(--ink3);font-family:var(--font)}
+.picker details[open]{border-color:var(--teal);background:var(--teal-soft)}
+.picker details[open] summary::after{content:""}
+.picker .ans{margin-top:6px;font-size:14px;color:var(--ink2)}
+.picker .ans b{font-family:var(--mono);color:var(--ink);font-weight:600}
+
+/* ---------- cover ---------- */
+.cover{display:grid;grid-template-columns:1.05fr 1fr;gap:34px;align-items:center;margin-top:10px}
+.cover h1{font-size:clamp(32px,4.6vw,46px)}
+.qwin{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 18px 40px -24px rgba(14,31,64,.35)}
+.qwin .tabs{display:flex;gap:6px;padding:9px 12px;background:#EAF0F9;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink3)}
+.qwin .tabs span{background:#fff;border:1px solid var(--line);border-bottom:0;border-radius:7px 7px 0 0;padding:3px 10px;color:var(--ink)}
+.qwin pre{font-size:13px;min-height:132px}
+.qwin .res{border-top:1px solid var(--line)}
+.qwin table{font-size:13px}
+.qwin .status{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);padding:7px 12px;border-top:1px solid var(--line);background:#F7FAFE}
+.caret{display:inline-block;width:8px;height:15px;background:var(--blue);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.toc{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.toc li{margin:0}
+.toc button{background:none;border:0;padding:6px 0;text-align:left;cursor:pointer;color:var(--ink2);font-size:15px;display:flex;gap:10px;align-items:baseline}
+.toc button:hover{color:var(--blue)}
+.toc .n{font-weight:600;color:var(--teal);font-size:13px;min-width:18px}
+
+/* steps list */
+ol.steps{counter-reset:s;list-style:none;padding:0}
+ol.steps>li{counter-increment:s;position:relative;padding:2px 0 14px 46px;margin:0}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-weight:600;font-size:14px;display:grid;place-items:center}
+ol.steps>li::after{content:"";position:absolute;left:14.5px;top:34px;bottom:2px;width:1.5px;background:var(--line)}
+ol.steps>li:last-child::after{display:none}
+ol.steps.start5{counter-reset:s 7}
+
+/* pipeline */
+.pipe{display:flex;gap:0;align-items:stretch;margin:14px 0 20px;overflow-x:auto;padding-bottom:4px}
+.pipe .st{flex:1 0 128px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13.5px;line-height:1.4}
+.pipe .st b{display:block;font-size:14px;margin-bottom:4px}
+.pipe .st span{color:var(--ink3)}
+.pipe .ar{flex:0 0 26px;display:grid;place-items:center;color:var(--teal)}
+.pipe .st.sql{border-color:var(--teal);background:var(--teal-soft)}
+
+/* ssms mock */
+.ssms{display:grid;grid-template-columns:150px 1fr;grid-template-rows:auto 1fr auto auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:12.5px;background:#fff;margin:12px 0 20px}
+.ssms>div{padding:10px 12px;border-bottom:1px solid var(--line2)}
+.ssms .tb{grid-column:1/3;background:#EAF0F9;color:var(--ink2)}
+.ssms .oe{grid-row:2/5;border-right:1px solid var(--line);background:#F7FAFE;font-family:var(--mono);line-height:1.7}
+.ssms .ed{font-family:var(--mono);min-height:70px}
+.ssms .rs{background:#FBFCFE}
+.ssms .sb{background:var(--ink);color:#fff}
+.ssms .tag{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--hl);color:var(--ink);font-weight:700;font-family:var(--font);font-size:11px;margin-right:6px}
+
+/* norm stepper badges */
+.nf{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:2px 10px;margin-right:6px}
+.nf.r{background:var(--red-soft);color:var(--red)}.nf.g{background:var(--green-soft);color:var(--green)}
+.boxes{font-family:var(--mono);font-size:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;line-height:1.9;overflow-x:auto;white-space:pre}
+
+.recap li{margin:10px 0}
+footer{max-width:800px;margin:50px auto 0;padding:22px 0 10px;border-top:1px solid var(--line);font-size:13px;color:var(--ink3);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer b{color:var(--ink2);font-weight:500}
+
+/* pager */
+.pager{max-width:800px;margin:44px auto 0;display:flex;justify-content:space-between;gap:12px}
+.pager button{flex:1;max-width:48%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px 16px;text-align:left;cursor:pointer;color:var(--ink)}
+.pager button:hover{border-color:var(--blue)}
+.pager button small{display:block;color:var(--ink3);font-size:12.5px}
+.pager button span{font-weight:550;font-size:15px}
+.pager button.next{text-align:right;margin-left:auto;background:var(--ink);color:#fff;border-color:var(--ink)}
+.pager button.next small{color:#B9C4D8}
+.pager button.next:hover{background:var(--blue);border-color:var(--blue)}
+.pager button[hidden]{display:none}
+.keys{font-size:12.5px;color:var(--ink3);text-align:center;margin-top:12px}
+kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .shell{grid-template-columns:1fr}
+  .rail{position:fixed;left:0;top:64px;bottom:0;width:300px;height:auto;z-index:25;transform:translateX(-102%);transition:transform .25s ease}
+  body.menu .rail{transform:none;box-shadow:20px 0 40px -20px rgba(0,0,0,.25)}
+  .menu-btn{display:inline-flex;align-items:center;gap:6px}
+  .cover{grid-template-columns:1fr}
+}
+@media (max-width:620px){
+  body{font-size:16px}
+  main{padding:24px 16px 32px}
+  .topbar{padding:0 12px;gap:10px}
+  .topbar .mod{display:none}
+  .topbar .count{display:none}
+  .sheet{padding:16px}
+  .toc{grid-template-columns:1fr}
+  .tablist{flex-wrap:nowrap;overflow-x:auto}
+  .tablist button{white-space:nowrap}
+  details.q .a{padding-left:18px}
+  table.wide td,table.wide th{white-space:nowrap}
+  .pager button{max-width:none}
+  .ssms{grid-template-columns:110px 1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .remember mark{background-size:100% 100%}
+}
+@media print{
+  .topbar,.rail,.pager,.keys,.tablist,.nextpart,.copy,.menu-btn{display:none!important}
+  .shell{display:block} main{padding:0}
+  .page,.panel{display:block!important;animation:none!important}
+  .page{page-break-after:always}
+  details.q .a{display:block} details.q summary .hint{display:none}
+  .remember mark{background-size:100% 100%}
+  body{background:#fff}
+}
+
+.olab{font-size:13px;font-weight:600;color:#1C8C5A;margin:14px 0 4px}
+pre.out{background:#F1FAF5;border:1px solid #CDE9DA;border-radius:12px;padding:12px 16px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:1.55;color:#173B2A;overflow-x:auto;white-space:pre;margin:0 0 18px}
+.panel h4{margin:22px 0 6px}
+.stp{display:flex;align-items:center;gap:10px;margin:22px 0 8px;font-weight:600;color:#1F2A44}
+.stp .sn{background:#1F5EFF;color:#fff;border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:700;flex:none}
+pre.code .addl{display:inline-block;width:100%;background:rgba(255,200,61,.22);box-shadow:-16px 0 0 rgba(255,200,61,.22),16px 0 0 rgba(255,200,61,.22);border-left:3px solid #FFC83D;margin-left:-3px}
+.addnote{font-size:12.5px;color:#8a6100;margin:-8px 0 10px}
+.rowrun td:last-child{font-weight:600}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-controls="rail" aria-expanded="false">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Topics</button>
+  <img src="data:image/png;base64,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" alt="IntelliBI">
+  <div class="mod"><b>SQL for Data Engineering</b><span>Module 8 notes</span></div>
+  <div class="spacer"></div>
+  <div class="count" id="count"></div>
+  <div class="progress"><i id="bar"></i></div>
+</header>
+
+<div class="shell">
+<nav class="rail" id="rail" aria-label="Topics">
+  <h2>Module 8: Subqueries and CTEs</h2>
+  <ol id="railList"></ol>
+  <p class="note">Your progress is saved in this browser. Use <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to move between topics.</p>
+</nav>
+
+<main id="main">
+
+<section class="page" data-title="Start here" data-short="Start">
+  <div class="cover">
+    <div>
+      <p class="kicker">Module 8 of 13</p>
+      <h1>Subqueries and CTEs</h1>
+      <p class="lead">A subquery is a query inside another query. A CTE gives that inner query a name, so a long query reads like steps. This module builds every long query <b>one step at a time</b>: run the small part, see its result, then add the next part and see the new result.</p>
+      <button class="btn primary" data-go="1">Start with topic 1: Setting up
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="qwin" aria-label="Example SSMS query and result">
+      <div class="tabs"><span>subquery.sql</span>Module8DB</div>
+<pre class="code-static"><span class="k">SELECT</span> emp_name, salary
+<span class="k">FROM</span>   dbo.employees
+<span class="k">WHERE</span>  salary &gt; (<span class="k">SELECT</span> <span class="k">AVG</span>(salary)
+                 <span class="k">FROM</span> dbo.employees);<span class="caret"></span></pre>
+      <div class="res" style="padding:12px 14px;font:12.5px/1.6 'JetBrains Mono',monospace;color:#173B2A">Anita   150000<br>Bharat  95000<br>Chitra  88000</div>
+      <div class="status"><span>Query executed successfully</span><span>3 rows</span></div>
+    </div>
+  </div>
+  <h3 style="margin-top:40px">What this module covers</h3>
+  <p>Single-row and multiple-row subqueries, nested subqueries, correlated subqueries (which run once per row), EXISTS, subqueries in FROM (inline views), and Common Table Expressions (the WITH clause). The last topics put it all together: a readable, step-by-step report query.</p>
+  <ol class="toc" id="coverToc"></ol>
+</section>
+
+<section class="page" data-title="Setting up Module8DB" data-short="Setting up">
+  <p class="kicker">Topic 1</p>
+  <h1>Setting up Module8DB</h1>
+  <p class="lead">Module 8 uses one database, <b>Module8DB</b>. One script creates the tables for these notes and the tables for the practice bank.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>The one setup script</button><button>The company tables</button><button>The store tables</button></div>
+    <div class="panel">
+<pre class="code">-- Module 8 setup: Subqueries and CTEs
+-- Run the whole script once (F5). Safe to run again: it rebuilds everything.
+USE master;
+GO
+DROP DATABASE IF EXISTS Module8DB;
+GO
+CREATE DATABASE Module8DB;
+GO
+USE Module8DB;
+GO
+
+-- ===== 1. Teacher demo tables: company and online store (notes and speaker script) =====
+
+DROP TABLE IF EXISTS dbo.departments;
+CREATE TABLE dbo.departments (
+    dept_id    INT          NOT NULL,
+    dept_name  VARCHAR(20)  NOT NULL,
+    location   VARCHAR(20)  NOT NULL
+);
+INSERT INTO dbo.departments (dept_id, dept_name, location)
+VALUES (10, 'Engineering', 'Pune'),
+       (20, 'Finance',     'Mumbai'),
+       (30, 'Marketing',   'Delhi'),
+       (40, 'Legal',       'Pune');
+
+DROP TABLE IF EXISTS dbo.employees;
+CREATE TABLE dbo.employees (
+    emp_id      INT          NOT NULL,
+    emp_name    VARCHAR(20)  NOT NULL,
+    dept_id     INT          NULL,
+    manager_id  INT          NULL,
+    salary      INT          NOT NULL,
+    join_date   DATE         NOT NULL
+);
+INSERT INTO dbo.employees (emp_id, emp_name, dept_id, manager_id, salary, join_date)
+VALUES (1, 'Anita',  10,   NULL, 150000, '2019-04-01'),
+       (2, 'Bharat', 10,   1,    95000,  '2020-06-15'),
+       (3, 'Chitra', 20,   1,    88000,  '2021-01-10'),
+       (4, 'Deepak', 10,   2,    62000,  '2022-03-01'),
+       (5, 'Esha',   30,   1,    70000,  '2022-08-20'),
+       (6, 'Farid',  20,   3,    48000,  '2023-02-14'),
+       (7, 'Gauri',  NULL, 2,    40000,  '2024-07-01'),
+       (8, 'Harsh',  30,   5,    52000,  '2024-11-11');
+
+DROP TABLE IF EXISTS dbo.customers;
+CREATE TABLE dbo.customers (
+    customer_id    INT          NOT NULL,
+    customer_name  VARCHAR(20)  NOT NULL,
+    city           VARCHAR(20)  NOT NULL
+);
+INSERT INTO dbo.customers (customer_id, customer_name, city)
+VALUES (1, 'Ishaan', 'Pune'),
+       (2, 'Kavya',  'Mumbai'),
+       (3, 'Rohan',  'Pune'),
+       (4, 'Sneha',  'Delhi'),
+       (5, 'Tara',   'Mumbai'),
+       (6, 'Vikram', 'Delhi');
+
+DROP TABLE IF EXISTS dbo.orders;
+CREATE TABLE dbo.orders (
+    order_id     INT          NOT NULL,
+    customer_id  INT          NOT NULL,
+    order_date   DATE         NOT NULL,
+    amount       INT          NOT NULL,
+    status       VARCHAR(10)  NOT NULL
+);
+INSERT INTO dbo.orders (order_id, customer_id, order_date, amount, status)
+VALUES (101, 1, '2026-10-03', 2500, 'Delivered'),
+       (102, 2, '2026-10-05', 4200, 'Delivered'),
+       (103, 1, '2026-10-12', 1800, 'Cancelled'),
+       (104, 3, '2026-10-20', 3100, 'Delivered'),
+       (105, 4, '2026-11-02', 5200, 'Delivered'),
+       (106, 2, '2026-11-08', 1500, 'Delivered'),
+       (107, 5, '2026-11-15', 2700, 'Cancelled'),
+       (108, 1, '2026-11-21', 3900, 'Delivered'),
+       (109, 3, '2026-12-01', 2200, 'Delivered'),
+       (110, 5, '2026-12-06', 6100, 'Delivered'),
+       (111, 4, '2026-12-10', 1300, 'Delivered'),
+       (112, 2, '2026-12-14', 3300, 'Cancelled');
+
+-- ===== 2. Practice bank tables: food delivery app =====
+
+DROP TABLE IF EXISTS dbo.zones;
+CREATE TABLE dbo.zones (
+    zone_id    INT          NOT NULL,
+    zone_name  VARCHAR(20)  NOT NULL
+);
+INSERT INTO dbo.zones (zone_id, zone_name)
+VALUES (1, 'Kothrud'),
+       (2, 'Baner'),
+       (3, 'Hadapsar'),
+       (4, 'Wakad');
+
+DROP TABLE IF EXISTS dbo.restaurants;
+CREATE TABLE dbo.restaurants (
+    restaurant_id    INT          NOT NULL,
+    restaurant_name  VARCHAR(20)  NOT NULL,
+    zone_id          INT          NOT NULL,
+    cuisine          VARCHAR(20)  NOT NULL
+);
+INSERT INTO dbo.restaurants (restaurant_id, restaurant_name, zone_id, cuisine)
+VALUES (1, 'Spice Route',   1, 'Indian'),
+       (2, 'Dragon Bowl',   2, 'Chinese'),
+       (3, 'Pizza Planet',  2, 'Italian'),
+       (4, 'Tandoor House', 3, 'Indian'),
+       (5, 'Green Leaf',    1, 'Healthy'),
+       (6, 'Noodle Bar',    3, 'Chinese'),
+       (7, 'Pasta Point',   4, 'Italian');
+
+DROP TABLE IF EXISTS dbo.riders;
+CREATE TABLE dbo.riders (
+    rider_id       INT          NOT NULL,
+    rider_name     VARCHAR(20)  NOT NULL,
+    zone_id        INT          NULL,
+    lead_rider_id  INT          NULL
+);
+INSERT INTO dbo.riders (rider_id, rider_name, zone_id, lead_rider_id)
+VALUES (1, 'Ajay',      1,    NULL),
+       (2, 'Bunty',     2,    1),
+       (3, 'Chaitanya', 3,    1),
+       (4, 'Dev',       1,    2),
+       (5, 'Ehsaan',    2,    2),
+       (6, 'Farhan',    NULL, 3);
+
+DROP TABLE IF EXISTS dbo.food_orders;
+CREATE TABLE dbo.food_orders (
+    order_id       INT          NOT NULL,
+    restaurant_id  INT          NOT NULL,
+    rider_id       INT          NULL,
+    order_date     DATE         NOT NULL,
+    bill           INT          NOT NULL,
+    status         VARCHAR(10)  NOT NULL
+);
+INSERT INTO dbo.food_orders (order_id, restaurant_id, rider_id, order_date, bill, status)
+VALUES (1001, 1, 1,    '2026-12-01', 450,  'Delivered'),
+       (1002, 2, 2,    '2026-12-01', 620,  'Delivered'),
+       (1003, 3, 2,    '2026-12-02', 900,  'Delivered'),
+       (1004, 1, 4,    '2026-12-02', 300,  'Cancelled'),
+       (1005, 4, 3,    '2026-12-03', 750,  'Delivered'),
+       (1006, 5, 1,    '2026-12-03', 280,  'Delivered'),
+       (1007, 2, 5,    '2026-12-04', 540,  'Delivered'),
+       (1008, 3, NULL, '2026-12-04', 1200, 'Pending'),
+       (1009, 6, 3,    '2026-12-05', 380,  'Delivered'),
+       (1010, 1, 4,    '2026-12-05', 680,  'Delivered'),
+       (1011, 4, 3,    '2026-12-06', 920,  'Delivered'),
+       (1012, 3, 5,    '2026-12-06', 450,  'Cancelled'),
+       (1013, 2, 2,    '2026-12-07', 710,  'Delivered'),
+       (1014, 5, 1,    '2026-12-07', 330,  'Delivered');
+GO
+SELECT name AS table_name FROM sys.tables ORDER BY name;</pre><p class="olab">What you should see</p><pre class="out">(4 rows affected)
+(8 rows affected)
+(6 rows affected)
+(12 rows affected)
+(4 rows affected)
+(7 rows affected)
+(6 rows affected)
+(14 rows affected)
+
+table_name
+-----------
+customers
+departments
+employees
+food_orders
+orders
+restaurants
+riders
+zones
+
+(8 rows affected)</pre><div class="tw"><table><tr><th>Tables</th><th>Used for</th></tr><tr><td><b>departments, employees</b></td><td>The same company as Module 7. Most examples in these notes</td></tr><tr><td><b>customers, orders</b></td><td>An online store: nested subqueries, EXISTS and the CTE report</td></tr><tr><td><b>zones, restaurants, riders, food_orders</b></td><td>The practice bank (a food delivery app)</td></tr></table></div><p class="remember"><mark>One database. Check that the dropdown says Module8DB before you run.</mark></p>
+    </div>
+    <div class="panel">
+<pre class="code">SELECT * FROM dbo.employees;</pre><p class="olab">What you should see</p><pre class="out">emp_id  emp_name  dept_id  manager_id  salary  join_date
+------  --------  -------  ----------  ------  ----------
+1       Anita     10       NULL        150000  2019-04-01
+2       Bharat    10       1           95000   2020-06-15
+3       Chitra    20       1           88000   2021-01-10
+4       Deepak    10       2           62000   2022-03-01
+5       Esha      30       1           70000   2022-08-20
+6       Farid     20       3           48000   2023-02-14
+7       Gauri     NULL     2           40000   2024-07-01
+8       Harsh     30       5           52000   2024-11-11
+
+(8 rows affected)</pre><pre class="code">SELECT * FROM dbo.departments;</pre><p class="olab">What you should see</p><pre class="out">dept_id  dept_name    location
+-------  -----------  --------
+10       Engineering  Pune
+20       Finance      Mumbai
+30       Marketing    Delhi
+40       Legal        Pune
+
+(4 rows affected)</pre><p>Same rows as Module 7: <b>Gauri has no department</b> (NULL) and <b>Legal has no employees</b>. Watch both rows again in this module.</p>
+    </div>
+    <div class="panel">
+<pre class="code">SELECT * FROM dbo.customers;</pre><p class="olab">What you should see</p><pre class="out">customer_id  customer_name  city
+-----------  -------------  ------
+1            Ishaan         Pune
+2            Kavya          Mumbai
+3            Rohan          Pune
+4            Sneha          Delhi
+5            Tara           Mumbai
+6            Vikram         Delhi
+
+(6 rows affected)</pre><pre class="code">SELECT * FROM dbo.orders;</pre><p class="olab">What you should see</p><pre class="out">order_id  customer_id  order_date  amount  status
+--------  -----------  ----------  ------  ---------
+101       1            2026-10-03  2500    Delivered
+102       2            2026-10-05  4200    Delivered
+103       1            2026-10-12  1800    Cancelled
+104       3            2026-10-20  3100    Delivered
+105       4            2026-11-02  5200    Delivered
+106       2            2026-11-08  1500    Delivered
+107       5            2026-11-15  2700    Cancelled
+108       1            2026-11-21  3900    Delivered
+109       3            2026-12-01  2200    Delivered
+110       5            2026-12-06  6100    Delivered
+111       4            2026-12-10  1300    Delivered
+112       2            2026-12-14  3300    Cancelled
+
+(12 rows affected)</pre><p><b>Vikram</b> has never ordered. Three orders are <b>Cancelled</b>.</p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>Which customer has no orders?<span class="hint">Show answer</span></summary><div class="a">Vikram (customer 6).</div></details><details class="q"><summary><span class="qn">2</span>Which employee has no department?<span class="hint">Show answer</span></summary><div class="a">Gauri (dept_id is NULL).</div></details></div>
+</section>
+
+<section class="page" data-title="What is a subquery?" data-short="What is a subquery">
+  <p class="kicker">Topic 2</p>
+  <h1>What is a subquery?</h1>
+  <p class="lead">A subquery is a SELECT written inside another query, in brackets. SQL Server runs the inner query first and uses its answer in the outer query.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>Build it in three steps</button><button>Words you will hear</button></div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>Ask the small question first: what is the average salary?</span></div><pre class="code">SELECT AVG(salary) AS avg_salary
+FROM   dbo.employees;</pre><p class="olab">What you should see</p><pre class="out">avg_salary
+----------
+75625
+
+(1 row affected)</pre><div class="stp"><span class="sn">Step 2</span><span>Use that answer by typing the number in</span></div><pre class="code">SELECT emp_name, salary
+FROM   dbo.employees
+WHERE  salary &gt; 75625;</pre><p class="olab">What you should see</p><pre class="out">emp_name  salary
+--------  ------
+Anita     150000
+Bharat    95000
+Chitra    88000
+
+(3 rows affected)</pre><p>This works today. But if a salary changes tomorrow, 75625 is wrong and nobody notices.</p><div class="stp"><span class="sn">Step 3</span><span>Put the step 1 query in place of the number</span></div><pre class="code" data-add="2">SELECT emp_name, salary
+FROM   dbo.employees
+WHERE  salary &gt; (SELECT AVG(salary) FROM dbo.employees);</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">emp_name  salary
+--------  ------
+Anita     150000
+Bharat    95000
+Chitra    88000
+
+(3 rows affected)</pre><p>Same rows. Now SQL Server works out the average every time the query runs.</p><div class="tw"><table><tr><th>Word</th><th>What it means</th></tr><tr><td><code>( SELECT AVG(salary) FROM dbo.employees )</code></td><td>The <b>inner query</b> (subquery). Always in brackets.</td></tr><tr><td><code>SELECT emp_name, salary ... WHERE salary &gt;</code></td><td>The <b>outer query</b>. It uses the inner query's answer.</td></tr></table></div>
+    </div>
+    <div class="panel">
+<div class="tw"><table><tr><th>Word</th><th>Meaning</th></tr><tr><td>Subquery / inner query</td><td>The SELECT inside the brackets</td></tr><tr><td>Outer query / main query</td><td>The query that holds the subquery</td></tr><tr><td>Single-row subquery</td><td>Returns one value (topic 3)</td></tr><tr><td>Multiple-row subquery</td><td>Returns a list of values (topic 4)</td></tr><tr><td>Nested subquery</td><td>A subquery inside a subquery (topic 5)</td></tr><tr><td>Correlated subquery</td><td>Uses a column of the outer query, so it runs once per outer row (topic 6)</td></tr><tr><td>Inline view / derived table</td><td>A subquery in FROM, used like a table (topic 8)</td></tr><tr><td>CTE</td><td>A named subquery written first with WITH (topic 10)</td></tr></table></div><p class="remember"><mark>How to read or write any long query: run the innermost part alone first, look at its result, then add the next part.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>Which part runs first: the inner query or the outer query?<span class="hint">Show answer</span></summary><div class="a">The inner query (for a normal, non-correlated subquery).</div></details><details class="q"><summary><span class="qn">2</span>Why not type 75625 into the query?<span class="hint">Show answer</span></summary><div class="a">The number goes out of date when the data changes. The subquery always uses today's data.</div></details></div>
+</section>
+
+<section class="page" data-title="Single-row subqueries" data-short="Single-row">
+  <p class="kicker">Topic 3</p>
+  <h1>Single-row subqueries</h1>
+  <p class="lead">A single-row subquery returns exactly one value: one row, one column. Use it with =, &gt;, &lt;, &gt;=, &lt;=, &lt;&gt;.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>The highest earner</button><button>Same department as Chitra</button><button>A subquery in the SELECT list</button><button>A subquery in HAVING</button><button>Errors and an empty answer</button></div>
+    <div class="panel">
+<pre class="code">SELECT emp_name, salary
+FROM   dbo.employees
+WHERE  salary = (SELECT MAX(salary) FROM dbo.employees);</pre><p class="olab">What you should see</p><pre class="out">emp_name  salary
+--------  ------
+Anita     150000
+
+(1 row affected)</pre><p>MAX returns one value, so <code>=</code> is safe. A subquery with an aggregate and no GROUP BY always returns one row.</p>
+    </div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>The inner query alone: which department is Chitra in?</span></div><pre class="code">SELECT dept_id
+FROM   dbo.employees
+WHERE  emp_name = 'Chitra';</pre><p class="olab">What you should see</p><pre class="out">dept_id
+-------
+20
+
+(1 row affected)</pre><div class="stp"><span class="sn">Step 2</span><span>Put it inside the outer query</span></div><pre class="code">SELECT emp_name, dept_id
+FROM   dbo.employees
+WHERE  dept_id = (SELECT dept_id
+                  FROM   dbo.employees
+                  WHERE  emp_name = 'Chitra');</pre><p class="olab">What you should see</p><pre class="out">emp_name  dept_id
+--------  -------
+Chitra    20
+Farid     20
+
+(2 rows affected)</pre><p>Department 20 = Chitra and Farid. Change 'Chitra' to any name and the query still works.</p>
+    </div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>Show the company average next to every row</span></div><pre class="code">SELECT emp_name, salary,
+       (SELECT AVG(salary) FROM dbo.employees) AS company_avg
+FROM   dbo.employees;</pre><p class="olab">What you should see</p><pre class="out">emp_name  salary  company_avg
+--------  ------  -----------
+Anita     150000  75625
+Bharat    95000   75625
+Chitra    88000   75625
+Deepak    62000   75625
+Esha      70000   75625
+Farid     48000   75625
+Gauri     40000   75625
+Harsh     52000   75625
+
+(8 rows affected)</pre><div class="stp"><span class="sn">Step 2</span><span>Use it in a calculation</span></div><pre class="code" data-add="1,2">SELECT emp_name, salary,
+       (SELECT AVG(salary) FROM dbo.employees) AS company_avg,
+       salary - (SELECT AVG(salary) FROM dbo.employees) AS difference
+FROM   dbo.employees;</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">emp_name  salary  company_avg  difference
+--------  ------  -----------  ----------
+Anita     150000  75625        74375
+Bharat    95000   75625        19375
+Chitra    88000   75625        12375
+Deepak    62000   75625        -13625
+Esha      70000   75625        -5625
+Farid     48000   75625        -27625
+Gauri     40000   75625        -35625
+Harsh     52000   75625        -23625
+
+(8 rows affected)</pre><p>A negative difference means the employee earns less than the average.</p>
+    </div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>Average salary per department</span></div><pre class="code">SELECT dept_id, AVG(salary) AS dept_avg
+FROM   dbo.employees
+GROUP BY dept_id
+ORDER BY dept_id;</pre><p class="olab">What you should see</p><pre class="out">dept_id  dept_avg
+-------  --------
+NULL     40000
+10       102333
+20       68000
+30       61000
+
+(4 rows affected)</pre><p>Gauri's NULL department is its own group.</p><div class="stp"><span class="sn">Step 2</span><span>Keep the departments above the company average</span></div><pre class="code" data-add="3">SELECT dept_id, AVG(salary) AS dept_avg
+FROM   dbo.employees
+GROUP BY dept_id
+HAVING AVG(salary) &gt; (SELECT AVG(salary) FROM dbo.employees)
+ORDER BY dept_id;</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">dept_id  dept_avg
+-------  --------
+10       102333
+
+(1 row affected)</pre><p>HAVING compares each group's average with one value: 75625.</p>
+    </div>
+    <div class="panel">
+<pre class="code">SELECT emp_name
+FROM   dbo.employees
+WHERE  salary = (SELECT salary FROM dbo.employees WHERE dept_id = 10);</pre><p class="olab">What you should see</p><pre class="out">Msg 512: Subquery returned more than 1 value. This is not permitted when the subquery follows =, !=, &lt;, &lt;= , &gt;, &gt;= or when the subquery is used as an expression.</pre><p>Department 10 has three salaries. <code>=</code> needs one value. Use <b>IN</b> (topic 4) for a list.</p><pre class="code">SELECT emp_name
+FROM   dbo.employees
+WHERE  dept_id = (SELECT dept_id, dept_name FROM dbo.departments WHERE dept_id = 10);</pre><p class="olab">What you should see</p><pre class="out">Msg 116: Only one expression can be specified in the select list when the subquery is not introduced with EXISTS.</pre><p>The inner query must return <b>one column</b>.</p><pre class="code">SELECT emp_name
+FROM   dbo.employees
+WHERE  dept_id = (SELECT dept_id FROM dbo.departments WHERE dept_name = 'HR');</pre><p class="olab">What you should see</p><pre class="out">emp_name
+--------
+
+(0 rows affected)</pre><p>No department is called HR, so the subquery returns nothing. Nothing counts as NULL, and <code>dept_id = NULL</code> is never true: 0 rows, no error.</p><p class="remember"><mark>Single-row subquery: one row, one column. More than one row with = gives Msg 512.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>Can a single-row subquery go in the SELECT list?<span class="hint">Show answer</span></summary><div class="a">Yes. Example: <code>(SELECT AVG(salary) FROM dbo.employees) AS company_avg</code>.</div></details><details class="q"><summary><span class="qn">2</span>What does Msg 512 mean?<span class="hint">Show answer</span></summary><div class="a">The subquery returned more than one value where only one is allowed (after =, &gt;, &lt; ...).</div></details></div>
+</section>
+
+<section class="page" data-title="Multiple-row subqueries: IN, NOT IN, ANY, ALL" data-short="Multiple-row">
+  <p class="kicker">Topic 4</p>
+  <h1>Multiple-row subqueries: IN, NOT IN, ANY, ALL</h1>
+  <p class="lead">A multiple-row subquery returns a list of values. Use IN, NOT IN, ANY or ALL with it, never a plain =.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>IN: is the value in the list?</button><button>The NOT IN trap</button><button>ANY and ALL</button></div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>The inner query alone: departments in Pune</span></div><pre class="code">SELECT dept_id
+FROM   dbo.departments
+WHERE  location = 'Pune';</pre><p class="olab">What you should see</p><pre class="out">dept_id
+-------
+10
+40
+
+(2 rows affected)</pre><p>Two values: 10 and 40.</p><div class="stp"><span class="sn">Step 2</span><span>Employees whose department is in that list</span></div><pre class="code">SELECT emp_name, dept_id
+FROM   dbo.employees
+WHERE  dept_id IN (SELECT dept_id
+                   FROM   dbo.departments
+                   WHERE  location = 'Pune');</pre><p class="olab">What you should see</p><pre class="out">emp_name  dept_id
+--------  -------
+Anita     10
+Bharat    10
+Deepak    10
+
+(3 rows affected)</pre><pre class="code">SELECT emp_name, dept_id
+FROM   dbo.employees
+WHERE  dept_id = (SELECT dept_id
+                  FROM   dbo.departments
+                  WHERE  location = 'Pune');</pre><p class="olab">What you should see</p><pre class="out">Msg 512: Subquery returned more than 1 value. This is not permitted when the subquery follows =, !=, &lt;, &lt;= , &gt;, &gt;= or when the subquery is used as an expression.</pre><p>With <code>=</code> the same query fails: two values came back.</p><pre class="code">SELECT emp_name, dept_id
+FROM   dbo.employees
+WHERE  dept_id NOT IN (SELECT dept_id
+                       FROM   dbo.departments
+                       WHERE  location = 'Pune');</pre><p class="olab">What you should see</p><pre class="out">emp_name  dept_id
+--------  -------
+Chitra    20
+Esha      30
+Farid     20
+Harsh     30
+
+(4 rows affected)</pre><p>NOT IN: not in the Pune list. <b>Gauri is missing</b>: her dept_id is NULL, and NULL is never "not in" anything for sure.</p>
+    </div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>Which departments have no employees? First look at the list</span></div><pre class="code">SELECT dept_id
+FROM   dbo.employees;</pre><p class="olab">What you should see</p><pre class="out">dept_id
+-------
+10
+10
+20
+10
+30
+20
+NULL
+30
+
+(8 rows affected)</pre><p>The list has a <b>NULL</b> (Gauri).</p><div class="stp"><span class="sn">Step 2</span><span>Use NOT IN with that list</span></div><pre class="code">SELECT dept_name
+FROM   dbo.departments
+WHERE  dept_id NOT IN (SELECT dept_id FROM dbo.employees);</pre><p class="olab">What you should see</p><pre class="out">dept_name
+---------
+
+(0 rows affected)</pre><p><b>0 rows, but Legal has no employees!</b> For Legal, SQL Server checks 40 &lt;&gt; 10, 40 &lt;&gt; 20 ... and 40 &lt;&gt; NULL. That last one is unknown, so the whole NOT IN is unknown, and Legal is dropped.</p><div class="stp"><span class="sn">Step 3</span><span>Remove the NULL from the list</span></div><pre class="code" data-add="2,3,4">SELECT dept_name
+FROM   dbo.departments
+WHERE  dept_id NOT IN (SELECT dept_id
+                       FROM   dbo.employees
+                       WHERE  dept_id IS NOT NULL);</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">dept_name
+---------
+Legal
+
+(1 row affected)</pre><p>Now Legal appears. Or use NOT EXISTS (topic 7), which has no NULL problem.</p><div class="callout warn"><span class="t">Remember this one</span>If the subquery list can contain a NULL, NOT IN returns no rows. Add <code>WHERE column IS NOT NULL</code> inside, or use NOT EXISTS.</div>
+    </div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>The list: salaries in department 30</span></div><pre class="code">SELECT salary
+FROM   dbo.employees
+WHERE  dept_id = 30;</pre><p class="olab">What you should see</p><pre class="out">salary
+------
+70000
+52000
+
+(2 rows affected)</pre><div class="stp"><span class="sn">Step 2</span><span>> ANY: more than at least one of them</span></div><pre class="code">SELECT emp_name, salary
+FROM   dbo.employees
+WHERE  salary &gt; ANY (SELECT salary FROM dbo.employees WHERE dept_id = 30);</pre><p class="olab">What you should see</p><pre class="out">emp_name  salary
+--------  ------
+Anita     150000
+Bharat    95000
+Chitra    88000
+Deepak    62000
+Esha      70000
+
+(5 rows affected)</pre><p>More than 52000 is enough. <b>&gt; ANY</b> = more than the smallest.</p><div class="stp"><span class="sn">Step 3</span><span>> ALL: more than every one of them</span></div><pre class="code">SELECT emp_name, salary
+FROM   dbo.employees
+WHERE  salary &gt; ALL (SELECT salary FROM dbo.employees WHERE dept_id = 30);</pre><p class="olab">What you should see</p><pre class="out">emp_name  salary
+--------  ------
+Anita     150000
+Bharat    95000
+Chitra    88000
+
+(3 rows affected)</pre><p>Must beat 70000 too. <b>&gt; ALL</b> = more than the biggest.</p><pre class="code">SELECT emp_name, salary
+FROM   dbo.employees
+WHERE  salary &gt; (SELECT MAX(salary) FROM dbo.employees WHERE dept_id = 30);</pre><p class="olab">What you should see</p><pre class="out">emp_name  salary
+--------  ------
+Anita     150000
+Bharat    95000
+Chitra    88000
+
+(3 rows affected)</pre><p>The same as &gt; ALL, written with MAX. Many people find this easier to read.</p><div class="tw"><table><tr><th>Operator</th><th>Means</th><th>Same as</th></tr><tr><td><code>IN (list)</code></td><td>Equal to one of them</td><td><code>= ANY (list)</code></td></tr><tr><td><code>NOT IN (list)</code></td><td>Equal to none of them</td><td><code>&lt;&gt; ALL (list)</code></td></tr><tr><td><code>&gt; ANY (list)</code></td><td>More than at least one</td><td><code>&gt; (SELECT MIN(...))</code></td></tr><tr><td><code>&gt; ALL (list)</code></td><td>More than every one</td><td><code>&gt; (SELECT MAX(...))</code></td></tr><tr><td><code>&lt; ALL (list)</code></td><td>Less than every one</td><td><code>&lt; (SELECT MIN(...))</code></td></tr></table></div><p><code>SOME</code> is another name for <code>ANY</code>.</p><p class="remember"><mark>A list needs IN, NOT IN, ANY or ALL. NOT IN + a NULL in the list = no rows.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>The subquery returns 10, 20 and NULL. How many rows does <code>WHERE dept_id NOT IN (subquery)</code> return?<span class="hint">Show answer</span></summary><div class="a">0. The NULL makes every NOT IN test unknown.</div></details><details class="q"><summary><span class="qn">2</span>Write <code>salary &gt; ALL (SELECT salary ...)</code> another way.<span class="hint">Show answer</span></summary><div class="a"><code>salary &gt; (SELECT MAX(salary) ...)</code>.</div></details></div>
+</section>
+
+<section class="page" data-title="Nested subqueries: a subquery inside a subquery" data-short="Nested">
+  <p class="kicker">Topic 5</p>
+  <h1>Nested subqueries: a subquery inside a subquery</h1>
+  <p class="lead">A subquery can hold another subquery. SQL Server runs the innermost one first and works outwards. You build it the same way: inside first.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>The second highest salary</button><button>Customers with a big order</button></div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>The highest salary</span></div><pre class="code">SELECT MAX(salary) AS top_salary
+FROM   dbo.employees;</pre><p class="olab">What you should see</p><pre class="out">top_salary
+----------
+150000
+
+(1 row affected)</pre><div class="stp"><span class="sn">Step 2</span><span>The highest salary below that one</span></div><pre class="code" data-add="0,1,2">SELECT MAX(salary) AS second_salary
+FROM   dbo.employees
+WHERE  salary &lt; (SELECT MAX(salary) FROM dbo.employees);</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">second_salary
+-------------
+95000
+
+(1 row affected)</pre><p>95000 is the second highest.</p><div class="stp"><span class="sn">Step 3</span><span>Who earns it? Put step 2 inside a third query</span></div><pre class="code">SELECT emp_name, salary
+FROM   dbo.employees
+WHERE  salary = (SELECT MAX(salary)
+                 FROM   dbo.employees
+                 WHERE  salary &lt; (SELECT MAX(salary) FROM dbo.employees));</pre><p class="olab">What you should see</p><pre class="out">emp_name  salary
+--------  ------
+Bharat    95000
+
+(1 row affected)</pre><p>Three levels: MAX → MAX below it → who earns it. A classic interview question.</p>
+    </div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>The average order amount</span></div><pre class="code">SELECT AVG(amount) AS avg_amount
+FROM   dbo.orders;</pre><p class="olab">What you should see</p><pre class="out">avg_amount
+----------
+3150
+
+(1 row affected)</pre><p>All 12 orders together: 37800 / 12 = 3150.</p><div class="stp"><span class="sn">Step 2</span><span>Which orders are above it?</span></div><pre class="code">SELECT customer_id, amount
+FROM   dbo.orders
+WHERE  amount &gt; (SELECT AVG(amount) FROM dbo.orders);</pre><p class="olab">What you should see</p><pre class="out">customer_id  amount
+-----------  ------
+2            4200
+4            5200
+1            3900
+5            6100
+2            3300
+
+(5 rows affected)</pre><p>Customer 2 (Kavya) appears twice.</p><div class="stp"><span class="sn">Step 3</span><span>Their names</span></div><pre class="code">SELECT customer_name
+FROM   dbo.customers
+WHERE  customer_id IN (SELECT customer_id
+                       FROM   dbo.orders
+                       WHERE  amount &gt; (SELECT AVG(amount) FROM dbo.orders));</pre><p class="olab">What you should see</p><pre class="out">customer_name
+-------------
+Ishaan
+Kavya
+Sneha
+Tara
+
+(4 rows affected)</pre><p>IN only asks "is the id in the list?", so Kavya appears once.</p><div class="tw"><table><tr><th>Word</th><th>What it means</th></tr><tr><td><code>(SELECT AVG(amount) FROM dbo.orders)</code></td><td>Level 3: runs first, gives 3150.</td></tr><tr><td><code>(SELECT customer_id FROM dbo.orders WHERE amount &gt; ...)</code></td><td>Level 2: the list of customer ids.</td></tr><tr><td><code>SELECT customer_name FROM dbo.customers WHERE customer_id IN ...</code></td><td>Level 1: the names.</td></tr></table></div><div class="callout info"><span class="t">How deep can you go?</span>SQL Server allows up to 32 levels. In practice, more than two or three levels is hard to read: use a CTE (topic 10) instead.</div><p class="remember"><mark>Nested subqueries run from the inside out. Build and test them in the same order.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>In the second-highest-salary query, which SELECT runs first?<span class="hint">Show answer</span></summary><div class="a">The innermost one: <code>SELECT MAX(salary) FROM dbo.employees</code>.</div></details></div>
+</section>
+
+<section class="page" data-title="Correlated subqueries: row by row" data-short="Correlated">
+  <p class="kicker">Topic 6</p>
+  <h1>Correlated subqueries: row by row</h1>
+  <p class="lead">A correlated subquery uses a column from the outer query. It can't run on its own, so SQL Server runs it again for every row of the outer query.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>Employees who earn more than their own department's average</button><button>What happens row by row</button><button>More correlated queries</button><button>The alias trap</button></div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>Department 10's average, by hand</span></div><pre class="code">SELECT AVG(salary) AS dept_avg
+FROM   dbo.employees
+WHERE  dept_id = 10;</pre><p class="olab">What you should see</p><pre class="out">dept_avg
+--------
+102333
+
+(1 row affected)</pre><div class="stp"><span class="sn">Step 2</span><span>Department 20's average, by hand</span></div><pre class="code">SELECT AVG(salary) AS dept_avg
+FROM   dbo.employees
+WHERE  dept_id = 20;</pre><p class="olab">What you should see</p><pre class="out">dept_avg
+--------
+68000
+
+(1 row affected)</pre><p>We need a different average for each employee's department. Typing 10, 20, 30 by hand doesn't scale.</p><div class="stp"><span class="sn">Step 3</span><span>Replace the number with the outer row's dept_id</span></div><pre class="code">SELECT e.emp_name, e.dept_id, e.salary
+FROM   dbo.employees AS e
+WHERE  e.salary &gt; (SELECT AVG(x.salary)
+                   FROM   dbo.employees AS x
+                   WHERE  x.dept_id = e.dept_id);</pre><p class="olab">What you should see</p><pre class="out">emp_name  dept_id  salary
+--------  -------  ------
+Anita     10       150000
+Chitra    20       88000
+Esha      30       70000
+
+(3 rows affected)</pre><div class="tw"><table><tr><th>Word</th><th>What it means</th></tr><tr><td><code>dbo.employees AS e</code></td><td>The outer copy: the employee we are checking.</td></tr><tr><td><code>dbo.employees AS x</code></td><td>The inner copy: the colleagues we average.</td></tr><tr><td><code>WHERE x.dept_id = e.dept_id</code></td><td>The link to the outer row. This makes it correlated.</td></tr></table></div>
+    </div>
+    <div class="panel">
+<div class="tw"><table><tr><th>Outer row (e)</th><th>Inner query becomes</th><th>Answer</th><th>salary &gt; answer?</th></tr><tr><td>Anita, dept 10, 150000</td><td>AVG of dept 10</td><td>102333</td><td>Yes: kept</td></tr><tr><td>Bharat, dept 10, 95000</td><td>AVG of dept 10</td><td>102333</td><td>No</td></tr><tr><td>Chitra, dept 20, 88000</td><td>AVG of dept 20</td><td>68000</td><td>Yes: kept</td></tr><tr><td>Deepak, dept 10, 62000</td><td>AVG of dept 10</td><td>102333</td><td>No</td></tr><tr><td>Esha, dept 30, 70000</td><td>AVG of dept 30</td><td>61000</td><td>Yes: kept</td></tr><tr><td>Farid, dept 20, 48000</td><td>AVG of dept 20</td><td>68000</td><td>No</td></tr><tr><td>Gauri, dept NULL, 40000</td><td>AVG where dept_id = NULL</td><td>NULL</td><td>Unknown: dropped</td></tr><tr><td>Harsh, dept 30, 52000</td><td>AVG of dept 30</td><td>61000</td><td>No</td></tr></table></div><p>8 outer rows, so the inner query runs 8 times. Compare with topic 3: Bharat earns more than the company average, but less than his department's.</p>
+    </div>
+    <div class="panel">
+<pre class="code">SELECT d.dept_name,
+       (SELECT COUNT(*)
+        FROM   dbo.employees e
+        WHERE  e.dept_id = d.dept_id) AS staff
+FROM   dbo.departments d;</pre><p class="olab">What you should see</p><pre class="out">dept_name    staff
+-----------  -----
+Engineering  3
+Finance      2
+Marketing    2
+Legal        0
+
+(4 rows affected)</pre><p>A correlated subquery in the SELECT list: a headcount per department. Legal shows <b>0</b>: COUNT of nothing is 0.</p><pre class="code">SELECT e.emp_name, e.dept_id, e.salary
+FROM   dbo.employees e
+WHERE  e.salary = (SELECT MAX(x.salary)
+                   FROM   dbo.employees x
+                   WHERE  x.dept_id = e.dept_id);</pre><p class="olab">What you should see</p><pre class="out">emp_name  dept_id  salary
+--------  -------  ------
+Anita     10       150000
+Chitra    20       88000
+Esha      30       70000
+
+(3 rows affected)</pre><p>The top earner in each department.</p><pre class="code">SELECT o.customer_id, o.order_id, o.order_date
+FROM   dbo.orders o
+WHERE  o.order_date = (SELECT MAX(x.order_date)
+                       FROM   dbo.orders x
+                       WHERE  x.customer_id = o.customer_id)
+ORDER BY o.customer_id;</pre><p class="olab">What you should see</p><pre class="out">customer_id  order_id  order_date
+-----------  --------  ----------
+1            108       2026-11-21
+2            112       2026-12-14
+3            109       2026-12-01
+4            111       2026-12-10
+5            110       2026-12-06
+
+(5 rows affected)</pre><p>Each customer's latest order.</p>
+    </div>
+    <div class="panel">
+<pre class="code">SELECT emp_name, dept_id, salary
+FROM   dbo.employees
+WHERE  salary &gt; (SELECT AVG(salary)
+                 FROM   dbo.employees
+                 WHERE  dept_id = dept_id);</pre><p class="olab">What you should see</p><pre class="out">emp_name  dept_id  salary
+--------  -------  ------
+Anita     10       150000
+Bharat    10       95000
+Chitra    20       88000
+
+(3 rows affected)</pre><p>No aliases: inside the brackets, <code>dept_id = dept_id</code> compares the inner table with <b>itself</b>, which is always true. It is no longer correlated: it is the average of everyone with a department. Bharat is back, which is wrong.</p><p class="remember"><mark>Correlated = the inner query uses an outer column (e.dept_id). Always give both copies an alias.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>Can you run a correlated subquery on its own?<span class="hint">Show answer</span></summary><div class="a">No. It needs a value from the outer row (e.dept_id), which doesn't exist on its own.</div></details><details class="q"><summary><span class="qn">2</span>The outer table has 1000 rows. How many times can the correlated subquery run?<span class="hint">Show answer</span></summary><div class="a">Up to 1000 times, once per outer row.</div></details></div>
+</section>
+
+<section class="page" data-title="EXISTS and NOT EXISTS" data-short="EXISTS">
+  <p class="kicker">Topic 7</p>
+  <h1>EXISTS and NOT EXISTS</h1>
+  <p class="lead">EXISTS asks one question: does the subquery return at least one row? It answers true or false. It is almost always correlated.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>Departments that have employees</button><button>NOT EXISTS: rows with no match</button><button>Extra conditions inside</button><button>Other ways to write it</button></div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>For one department, by hand: any employees in department 10?</span></div><pre class="code">SELECT 1
+FROM   dbo.employees e
+WHERE  e.dept_id = 10;</pre><p class="olab">What you should see</p><pre class="out">(No column name)
+----------------
+1
+1
+1
+
+(3 rows affected)</pre><p>Rows came back, so EXISTS would be <b>true</b>.</p><div class="stp"><span class="sn">Step 2</span><span>And department 40?</span></div><pre class="code">SELECT 1
+FROM   dbo.employees e
+WHERE  e.dept_id = 40;</pre><p class="olab">What you should see</p><pre class="out">(No column name)
+----------------
+
+(0 rows affected)</pre><p>No rows, so EXISTS would be <b>false</b>.</p><div class="stp"><span class="sn">Step 3</span><span>Let SQL Server do it for every department</span></div><pre class="code">SELECT d.dept_name
+FROM   dbo.departments d
+WHERE  EXISTS (SELECT 1
+               FROM   dbo.employees e
+               WHERE  e.dept_id = d.dept_id);</pre><p class="olab">What you should see</p><pre class="out">dept_name
+-----------
+Engineering
+Finance
+Marketing
+
+(3 rows affected)</pre><div class="tw"><table><tr><th>Word</th><th>What it means</th></tr><tr><td><code>EXISTS ( ... )</code></td><td>True if the subquery returns any row.</td></tr><tr><td><code>SELECT 1</code></td><td>The selected value is never used. <code>SELECT *</code> or <code>SELECT 1</code> both work; 1 says "I only care if a row exists".</td></tr></table></div>
+    </div>
+    <div class="panel">
+<pre class="code">SELECT d.dept_name
+FROM   dbo.departments d
+WHERE  NOT EXISTS (SELECT 1
+                   FROM   dbo.employees e
+                   WHERE  e.dept_id = d.dept_id);</pre><p class="olab">What you should see</p><pre class="out">dept_name
+---------
+Legal
+
+(1 row affected)</pre><p>Legal appears, even though Gauri's dept_id is NULL. <b>NOT EXISTS has no NULL trap</b> (compare topic 4).</p><pre class="code">SELECT c.customer_name
+FROM   dbo.customers c
+WHERE  NOT EXISTS (SELECT 1
+                   FROM   dbo.orders o
+                   WHERE  o.customer_id = c.customer_id);</pre><p class="olab">What you should see</p><pre class="out">customer_name
+-------------
+Vikram
+
+(1 row affected)</pre><p>Customers who never ordered.</p>
+    </div>
+    <div class="panel">
+<pre class="code">SELECT c.customer_name, c.city
+FROM   dbo.customers c
+WHERE  EXISTS (SELECT 1
+               FROM   dbo.orders o
+               WHERE  o.customer_id = c.customer_id
+                 AND  o.status = 'Cancelled');</pre><p class="olab">What you should see</p><pre class="out">customer_name  city
+-------------  ------
+Ishaan         Pune
+Kavya          Mumbai
+Tara           Mumbai
+
+(3 rows affected)</pre><p>Customers with at least one cancelled order. Every condition about the inner table goes inside the brackets.</p>
+    </div>
+    <div class="panel">
+<pre class="code">SELECT d.dept_name
+FROM   dbo.departments d
+WHERE  d.dept_id IN (SELECT e.dept_id FROM dbo.employees e);</pre><p class="olab">What you should see</p><pre class="out">dept_name
+-----------
+Engineering
+Finance
+Marketing
+
+(3 rows affected)</pre><p>EXISTS with IN.</p><pre class="code">SELECT d.dept_name
+FROM   dbo.departments d
+LEFT JOIN dbo.employees e ON e.dept_id = d.dept_id
+WHERE  e.emp_id IS NULL;</pre><p class="olab">What you should see</p><pre class="out">dept_name
+---------
+Legal
+
+(1 row affected)</pre><p>NOT EXISTS with LEFT JOIN + IS NULL (Module 7).</p><div class="tw"><table><tr><th>Question</th><th>Choose</th></tr><tr><td>Is the value in a short list?</td><td>IN</td></tr><tr><td>Is there any matching row?</td><td>EXISTS</td></tr><tr><td>Is there no matching row?</td><td>NOT EXISTS (safe with NULLs), or LEFT JOIN + IS NULL</td></tr><tr><td>Do I need columns from the other table?</td><td>JOIN</td></tr></table></div><div class="callout info"><span class="t">Why EXISTS is fast</span>SQL Server stops looking as soon as it finds one matching row. It doesn't need to read or count the rest.</div><p class="remember"><mark>EXISTS = "is there at least one row?". For "no match" questions, prefer NOT EXISTS to NOT IN.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>Does it matter what you write after SELECT inside EXISTS?<span class="hint">Show answer</span></summary><div class="a">No. EXISTS only checks whether a row comes back.</div></details><details class="q"><summary><span class="qn">2</span>NOT IN gave 0 rows because of a NULL. What can you use instead?<span class="hint">Show answer</span></summary><div class="a">NOT EXISTS, or add <code>WHERE ... IS NOT NULL</code> inside the NOT IN subquery.</div></details></div>
+</section>
+
+<section class="page" data-title="Inline views: a subquery in FROM" data-short="Inline views">
+  <p class="kicker">Topic 8</p>
+  <h1>Inline views: a subquery in FROM</h1>
+  <p class="lead">A subquery in FROM is used like a table. It is called an inline view or a derived table. It must have an alias, and every column needs a name.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>Filter on an average without HAVING</button><button>Two rules, two errors</button><button>Aggregate an aggregate</button></div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>The inner query: average salary per department</span></div><pre class="code">SELECT dept_id, AVG(salary) AS avg_salary
+FROM   dbo.employees
+GROUP BY dept_id
+ORDER BY dept_id;</pre><p class="olab">What you should see</p><pre class="out">dept_id  avg_salary
+-------  ----------
+NULL     40000
+10       102333
+20       68000
+30       61000
+
+(4 rows affected)</pre><div class="stp"><span class="sn">Step 2</span><span>Use it as a table called da, and filter it with WHERE</span></div><pre class="code">SELECT da.dept_id, da.avg_salary
+FROM   (SELECT dept_id, AVG(salary) AS avg_salary
+        FROM   dbo.employees
+        GROUP BY dept_id) AS da
+WHERE  da.avg_salary &gt; 65000
+ORDER BY da.dept_id;</pre><p class="olab">What you should see</p><pre class="out">dept_id  avg_salary
+-------  ----------
+10       102333
+20       68000
+
+(2 rows affected)</pre><p>Inside the brackets, avg_salary is a calculation. Outside, it is just a column of da, so WHERE can use it.</p><div class="tw"><table><tr><th>Word</th><th>What it means</th></tr><tr><td><code>FROM ( SELECT ... )</code></td><td>The result of the inner query becomes a temporary table.</td></tr><tr><td><code>AS da</code></td><td>Its name. <b>Required.</b> AS itself is optional.</td></tr><tr><td><code>da.avg_salary</code></td><td>Use it like any table column.</td></tr></table></div>
+    </div>
+    <div class="panel">
+<pre class="code">SELECT *
+FROM   (SELECT dept_id, AVG(salary) AS avg_salary
+        FROM   dbo.employees
+        GROUP BY dept_id);</pre><p class="olab">What you should see</p><pre class="out">Msg 102: Incorrect syntax near ';'.</pre><p>No alias after the brackets.</p><pre class="code">SELECT *
+FROM   (SELECT dept_id, AVG(salary)
+        FROM   dbo.employees
+        GROUP BY dept_id) AS da;</pre><p class="olab">What you should see</p><pre class="out">Msg 8155: No column name was specified for column 2 of 'da'.</pre><p><code>AVG(salary)</code> has no name. Give every calculated column an alias.</p>
+    </div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>Orders per customer</span></div><pre class="code">SELECT customer_id, COUNT(*) AS order_count
+FROM   dbo.orders
+GROUP BY customer_id
+ORDER BY customer_id;</pre><p class="olab">What you should see</p><pre class="out">customer_id  order_count
+-----------  -----------
+1            3
+2            3
+3            2
+4            2
+5            2
+
+(5 rows affected)</pre><div class="stp"><span class="sn">Step 2</span><span>How many customers have 2 orders, how many have 3?</span></div><pre class="code">SELECT t.order_count, COUNT(*) AS customers
+FROM   (SELECT customer_id, COUNT(*) AS order_count
+        FROM   dbo.orders
+        GROUP BY customer_id) AS t
+GROUP BY t.order_count
+ORDER BY t.order_count;</pre><p class="olab">What you should see</p><pre class="out">order_count  customers
+-----------  ---------
+2            3
+3            2
+
+(2 rows affected)</pre><p>You can't write <code>COUNT(COUNT(*))</code>. Group once inside, then group the result again outside.</p><pre class="code">SELECT AVG(t.order_count) AS avg_orders_per_customer
+FROM   (SELECT customer_id, COUNT(*) AS order_count
+        FROM   dbo.orders
+        GROUP BY customer_id) AS t;</pre><p class="olab">What you should see</p><pre class="out">avg_orders_per_customer
+-----------------------
+2
+
+(1 row affected)</pre><p>The average number of orders per customer. AVG of whole numbers gives a whole number in SQL Server (12 / 5 = 2).</p><p class="remember"><mark>Inline view: (SELECT ...) AS name in FROM. Name the view and every calculated column.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>What error do you get without an alias after the brackets?<span class="hint">Show answer</span></summary><div class="a">Msg 102: Incorrect syntax near ';'.</div></details><details class="q"><summary><span class="qn">2</span>Why use an inline view instead of HAVING?<span class="hint">Show answer</span></summary><div class="a">To use a calculated column like a normal column, or to aggregate a result that is already aggregated.</div></details></div>
+</section>
+
+<section class="page" data-title="Joining an inline view" data-short="Inline view + JOIN">
+  <p class="kicker">Topic 9</p>
+  <h1>Joining an inline view</h1>
+  <p class="lead">An inline view can be joined like any table. A grouped inline view gives you a total or average next to every detail row.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>Each employee next to their department average</button><button>Correlated subquery or join?</button></div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>The inline view is the query from topic 8, step 1. Join it to employees</span></div><pre class="code">SELECT e.emp_name, e.dept_id, e.salary, da.dept_avg
+FROM   dbo.employees e
+JOIN   (SELECT dept_id, AVG(salary) AS dept_avg
+        FROM   dbo.employees
+        GROUP BY dept_id) AS da
+       ON da.dept_id = e.dept_id
+ORDER BY e.emp_id;</pre><p class="olab">What you should see</p><pre class="out">emp_name  dept_id  salary  dept_avg
+--------  -------  ------  --------
+Anita     10       150000  102333
+Bharat    10       95000   102333
+Chitra    20       88000   68000
+Deepak    10       62000   102333
+Esha      30       70000   61000
+Farid     20       48000   68000
+Harsh     30       52000   61000
+
+(7 rows affected)</pre><p>Gauri disappears: NULL never matches in ON (Module 7). Each row now has its department's average.</p><div class="stp"><span class="sn">Step 2</span><span>Keep the employees above their average</span></div><pre class="code" data-add="6">SELECT e.emp_name, e.dept_id, e.salary, da.dept_avg
+FROM   dbo.employees e
+JOIN   (SELECT dept_id, AVG(salary) AS dept_avg
+        FROM   dbo.employees
+        GROUP BY dept_id) AS da
+       ON da.dept_id = e.dept_id
+WHERE  e.salary &gt; da.dept_avg
+ORDER BY e.emp_id;</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">emp_name  dept_id  salary  dept_avg
+--------  -------  ------  --------
+Anita     10       150000  102333
+Chitra    20       88000   68000
+Esha      30       70000   61000
+
+(3 rows affected)</pre><p>The same 3 people as the correlated subquery in topic 6.</p><div class="stp"><span class="sn">Step 3</span><span>Show by how much, biggest first</span></div><pre class="code" data-add="0,1,8">SELECT e.emp_name, e.dept_id, e.salary, da.dept_avg,
+       e.salary - da.dept_avg AS above_by
+FROM   dbo.employees e
+JOIN   (SELECT dept_id, AVG(salary) AS dept_avg
+        FROM   dbo.employees
+        GROUP BY dept_id) AS da
+       ON da.dept_id = e.dept_id
+WHERE  e.salary &gt; da.dept_avg
+ORDER BY above_by DESC;</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">emp_name  dept_id  salary  dept_avg  above_by
+--------  -------  ------  --------  --------
+Anita     10       150000  102333    47667
+Chitra    20       88000   68000     20000
+Esha      30       70000   61000     9000
+
+(3 rows affected)</pre>
+    </div>
+    <div class="panel">
+<div class="tw"><table><tr><th></th><th>Correlated subquery (topic 6)</th><th>Inline view + JOIN</th></tr><tr><td>How it reads</td><td>"For each employee, work out the average"</td><td>"Work out all averages once, then match"</td></tr><tr><td>Can show the average as a column?</td><td>Only by repeating the subquery</td><td>Yes: da.dept_avg</td></tr><tr><td>Work done</td><td>The inner query per outer row (SQL Server often optimises this)</td><td>One GROUP BY, then one join</td></tr></table></div><div class="callout info"><span class="t">Check, don't guess</span>SQL Server's optimiser often runs both the same way. To see what it really does, press <b>Ctrl + M</b> (Include Actual Execution Plan) before running, and compare the plans.</div><p class="remember"><mark>Need a group value next to each detail row? Join a grouped inline view.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>Why is Gauri not in the joined result?<span class="hint">Show answer</span></summary><div class="a">Her dept_id is NULL, and NULL never matches in ON.</div></details></div>
+</section>
+
+<section class="page" data-title="CTEs: the WITH clause" data-short="CTE basics">
+  <p class="kicker">Topic 10</p>
+  <h1>CTEs: the WITH clause</h1>
+  <p class="lead">A Common Table Expression (CTE) is a named query written before the main query. It does the same job as an inline view, but reads top to bottom.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>Topic 8 again, as a CTE</button><button>Name the columns in the header</button><button>Join a CTE</button><button>Rule 1: the semicolon before WITH</button><button>Rule 2: a CTE lives for one statement</button><button>Rule 3: no ORDER BY inside</button></div>
+    <div class="panel">
+<pre class="code">WITH dept_avg AS (
+    SELECT dept_id, AVG(salary) AS avg_salary
+    FROM   dbo.employees
+    GROUP BY dept_id
+)
+SELECT dept_id, avg_salary
+FROM   dept_avg
+WHERE  avg_salary &gt; 65000
+ORDER BY dept_id;</pre><p class="olab">What you should see</p><pre class="out">dept_id  avg_salary
+-------  ----------
+10       102333
+20       68000
+
+(2 rows affected)</pre><div class="tw"><table><tr><th>Word</th><th>What it means</th></tr><tr><td><code>WITH dept_avg AS (</code></td><td>Start a CTE called dept_avg.</td></tr><tr><td><code>SELECT ... GROUP BY dept_id</code></td><td>The query it stands for. Same as the inline view.</td></tr><tr><td><code>)</code></td><td>End of the CTE. No semicolon here.</td></tr><tr><td><code>SELECT ... FROM dept_avg</code></td><td>The main query uses the CTE like a table.</td></tr></table></div><div class="tw"><table><tr><th>Inline view (topic 8)</th><th>CTE</th></tr><tr><td><code>FROM (SELECT ...) AS da</code></td><td><code>WITH da AS (SELECT ...) SELECT ... FROM da</code></td></tr><tr><td>Read from the inside out</td><td>Read from top to bottom</td></tr><tr><td>Written where it is used</td><td>Written once, at the top, with a name</td></tr></table></div>
+    </div>
+    <div class="panel">
+<pre class="code">WITH dept_avg (dept_id, avg_salary) AS (
+    SELECT dept_id, AVG(salary)
+    FROM   dbo.employees
+    GROUP BY dept_id
+)
+SELECT dept_id, avg_salary
+FROM   dept_avg
+WHERE  avg_salary &gt; 65000
+ORDER BY dept_id;</pre><p class="olab">What you should see</p><pre class="out">dept_id  avg_salary
+-------  ----------
+10       102333
+20       68000
+
+(2 rows affected)</pre><p>The column names can go after the CTE name instead of inside as aliases. Same result.</p>
+    </div>
+    <div class="panel">
+<pre class="code">WITH dept_avg AS (
+    SELECT dept_id, AVG(salary) AS avg_salary
+    FROM   dbo.employees
+    GROUP BY dept_id
+)
+SELECT d.dept_name, a.avg_salary
+FROM   dept_avg a
+JOIN   dbo.departments d ON d.dept_id = a.dept_id
+ORDER BY a.avg_salary DESC;</pre><p class="olab">What you should see</p><pre class="out">dept_name    avg_salary
+-----------  ----------
+Engineering  102333
+Finance      68000
+Marketing    61000
+
+(3 rows affected)</pre><p>A CTE joins like any table.</p>
+    </div>
+    <div class="panel">
+<pre class="code">SELECT COUNT(*) AS staff FROM dbo.employees
+WITH dept_avg AS (
+    SELECT dept_id, AVG(salary) AS avg_salary
+    FROM   dbo.employees
+    GROUP BY dept_id
+)
+SELECT * FROM dept_avg;</pre><p class="olab">What you should see</p><pre class="out">Msg 319: Incorrect syntax near the keyword 'with'. If this statement is a common table expression, an xmlnamespaces clause or a change tracking context clause, the previous statement must be terminated with a semicolon.</pre><p>WITH has other meanings in T-SQL, so the statement before a CTE <b>must</b> end with a semicolon.</p><pre class="code">SELECT COUNT(*) AS staff FROM dbo.employees;
+WITH dept_avg AS (
+    SELECT dept_id, AVG(salary) AS avg_salary
+    FROM   dbo.employees
+    GROUP BY dept_id
+)
+SELECT * FROM dept_avg ORDER BY dept_id;</pre><p class="olab">What you should see</p><pre class="out">staff
+-----
+8
+
+(1 row affected)
+
+dept_id  avg_salary
+-------  ----------
+NULL     40000
+10       102333
+20       68000
+30       61000
+
+(4 rows affected)</pre><p>Fixed. Many people write <code>;WITH</code> to be safe.</p>
+    </div>
+    <div class="panel">
+<pre class="code">WITH dept_avg AS (
+    SELECT dept_id, AVG(salary) AS avg_salary
+    FROM   dbo.employees
+    GROUP BY dept_id
+)
+SELECT * FROM dept_avg WHERE avg_salary &gt; 65000;
+SELECT * FROM dept_avg;</pre><p class="olab">What you should see</p><pre class="out">dept_id  avg_salary
+-------  ----------
+10       102333
+20       68000
+
+(2 rows affected)
+Msg 208: Invalid object name 'dept_avg'.</pre><p>The first SELECT works. The second is a new statement, and dept_avg no longer exists.</p>
+    </div>
+    <div class="panel">
+<pre class="code">WITH dept_avg AS (
+    SELECT dept_id, AVG(salary) AS avg_salary
+    FROM   dbo.employees
+    GROUP BY dept_id
+    ORDER BY avg_salary DESC
+)
+SELECT * FROM dept_avg;</pre><p class="olab">What you should see</p><pre class="out">Msg 1033: The ORDER BY clause is invalid in views, inline functions, derived tables, subqueries, and common table expressions, unless TOP, OFFSET or FOR XML is also specified.</pre><p>Sort in the <b>main</b> query. The same rule applies to subqueries and inline views.</p><p class="remember"><mark>WITH name AS ( query ) main query. Semicolon before WITH, one statement only, ORDER BY at the end.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>Why does <code>SELECT ... FROM x</code> (no semicolon) followed by WITH give Msg 319?<span class="hint">Show answer</span></summary><div class="a">The statement before a CTE must end with a semicolon.</div></details><details class="q"><summary><span class="qn">2</span>Can two separate SELECT statements use the same CTE?<span class="hint">Show answer</span></summary><div class="a">No. A CTE exists only for the one statement right after it (Msg 208 for the second).</div></details></div>
+</section>
+
+<section class="page" data-title="Many CTEs: chain them and reuse them" data-short="Many CTEs">
+  <p class="kicker">Topic 11</p>
+  <h1>Many CTEs: chain them and reuse them</h1>
+  <p class="lead">One WITH can hold several CTEs, separated by commas. A later CTE can use an earlier one, and the main query can use any of them, more than once.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>Two CTEs side by side</button><button>A chain: one CTE uses the one before</button></div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>One CTE per question, then put them side by side</span></div><pre class="code">WITH dept_avg AS (
+    SELECT dept_id, AVG(salary) AS avg_salary
+    FROM   dbo.employees
+    GROUP BY dept_id
+),
+company AS (
+    SELECT AVG(salary) AS company_avg
+    FROM   dbo.employees
+)
+SELECT d.dept_id, d.avg_salary, c.company_avg
+FROM   dept_avg d
+CROSS JOIN company c
+ORDER BY d.dept_id;</pre><p class="olab">What you should see</p><pre class="out">dept_id  avg_salary  company_avg
+-------  ----------  -----------
+NULL     40000       75625
+10       102333      75625
+20       68000       75625
+30       61000       75625
+
+(4 rows affected)</pre><p>company has one row, so CROSS JOIN puts it next to every department.</p><div class="stp"><span class="sn">Step 2</span><span>Keep the departments above the company average</span></div><pre class="code" data-add="12">WITH dept_avg AS (
+    SELECT dept_id, AVG(salary) AS avg_salary
+    FROM   dbo.employees
+    GROUP BY dept_id
+),
+company AS (
+    SELECT AVG(salary) AS company_avg
+    FROM   dbo.employees
+)
+SELECT d.dept_id, d.avg_salary, c.company_avg
+FROM   dept_avg d
+CROSS JOIN company c
+WHERE  d.avg_salary &gt; c.company_avg
+ORDER BY d.dept_id;</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">dept_id  avg_salary  company_avg
+-------  ----------  -----------
+10       102333      75625
+
+(1 row affected)</pre><div class="tw"><table><tr><th>Word</th><th>What it means</th></tr><tr><td><code>),</code></td><td>A comma after the first CTE's bracket starts the next CTE.</td></tr><tr><td><code>company AS (</code></td><td>The second CTE. No second WITH.</td></tr></table></div>
+    </div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>delivered keeps the good orders; per_customer totals them</span></div><pre class="code">WITH delivered AS (
+    SELECT customer_id, amount
+    FROM   dbo.orders
+    WHERE  status = 'Delivered'
+),
+per_customer AS (
+    SELECT customer_id, SUM(amount) AS total
+    FROM   delivered
+    GROUP BY customer_id
+)
+SELECT customer_id, total
+FROM   per_customer
+ORDER BY total DESC;</pre><p class="olab">What you should see</p><pre class="out">customer_id  total
+-----------  -----
+4            6500
+1            6400
+5            6100
+2            5700
+3            5300
+
+(5 rows affected)</pre><p>per_customer reads <b>FROM delivered</b>, not from dbo.orders. Each CTE is one small step.</p><div class="stp"><span class="sn">Step 2</span><span>Use per_customer twice: once in FROM, once in a subquery</span></div><pre class="code" data-add="12">WITH delivered AS (
+    SELECT customer_id, amount
+    FROM   dbo.orders
+    WHERE  status = 'Delivered'
+),
+per_customer AS (
+    SELECT customer_id, SUM(amount) AS total
+    FROM   delivered
+    GROUP BY customer_id
+)
+SELECT customer_id, total
+FROM   per_customer
+WHERE  total &gt; (SELECT AVG(total) FROM per_customer)
+ORDER BY total DESC;</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">customer_id  total
+-----------  -----
+4            6500
+1            6400
+5            6100
+
+(3 rows affected)</pre><p>The average customer total is 30000 / 5 = 6000. Three customers are above it.</p><div class="callout info"><span class="t">A CTE is not stored</span>A CTE is a name for a query, not a saved table. Use it twice and SQL Server can run it twice. It is about <b>readable</b> code. To keep a result for many statements, use a temporary table or a view instead.</div><p class="remember"><mark>WITH a AS (...), b AS (... FROM a ...) SELECT ... FROM b. One WITH, commas between CTEs.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>How many times do you write WITH for three CTEs?<span class="hint">Show answer</span></summary><div class="a">Once. Separate the CTEs with commas.</div></details><details class="q"><summary><span class="qn">2</span>Can the second CTE read from the first?<span class="hint">Show answer</span></summary><div class="a">Yes. That is how a chain of steps is built.</div></details></div>
+</section>
+
+<section class="page" data-title="Use case: a readable report, step by step" data-short="Use case">
+  <p class="kicker">Topic 12</p>
+  <h1>Use case: a readable report, step by step</h1>
+  <p class="lead">The business asks: "For each city, how many customers bought, how much delivered revenue, and how many customers spent more than the average customer?" We build it one CTE at a time and run after every step.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>Step 1 and 2</button><button>Step 3</button><button>Step 4: the final report</button><button>The same report without CTEs</button></div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 1</span><span>delivered: only the orders that count</span></div><pre class="code">WITH delivered AS (
+    SELECT customer_id, amount
+    FROM   dbo.orders
+    WHERE  status = 'Delivered'
+)
+SELECT * FROM delivered;</pre><p class="olab">What you should see</p><pre class="out">customer_id  amount
+-----------  ------
+1            2500
+2            4200
+3            3100
+4            5200
+2            1500
+1            3900
+3            2200
+5            6100
+4            1300
+
+(9 rows affected)</pre><p>Cancelled orders are gone: 9 of 12 rows. Filter as early as you can.</p><div class="stp"><span class="sn">Step 2</span><span>per_customer: one total per customer</span></div><pre class="code" data-add="4,5,6,7,8,10">WITH delivered AS (
+    SELECT customer_id, amount
+    FROM   dbo.orders
+    WHERE  status = 'Delivered'
+),
+per_customer AS (
+    SELECT customer_id, SUM(amount) AS total
+    FROM   delivered
+    GROUP BY customer_id
+)
+SELECT * FROM per_customer ORDER BY customer_id;</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">customer_id  total
+-----------  -----
+1            6400
+2            5700
+3            5300
+4            6500
+5            6100
+
+(5 rows affected)</pre><p>Vikram has no orders, so he is not here.</p>
+    </div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 3</span><span>labelled: add the name, city and a label</span></div><pre class="code" data-add="9,10,11,12,13,14,15,17">WITH delivered AS (
+    SELECT customer_id, amount
+    FROM   dbo.orders
+    WHERE  status = 'Delivered'
+),
+per_customer AS (
+    SELECT customer_id, SUM(amount) AS total
+    FROM   delivered
+    GROUP BY customer_id
+),
+labelled AS (
+    SELECT c.customer_name, c.city, p.total,
+           CASE WHEN p.total &gt; (SELECT AVG(total) FROM per_customer)
+                THEN 'Above' ELSE 'Below' END AS vs_avg
+    FROM   per_customer p
+    JOIN   dbo.customers c ON c.customer_id = p.customer_id
+)
+SELECT * FROM labelled ORDER BY total DESC;</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">customer_name  city    total  vs_avg
+-------------  ------  -----  ------
+Sneha          Delhi   6500   Above
+Ishaan         Pune    6400   Above
+Tara           Mumbai  6100   Above
+Kavya          Mumbai  5700   Below
+Rohan          Pune    5300   Below
+
+(5 rows affected)</pre><p>Average customer total = 6000. CASE (Module 3) labels each customer.</p>
+    </div>
+    <div class="panel">
+<div class="stp"><span class="sn">Step 4</span><span>One row per city</span></div><pre class="code" data-add="17,18,19,20,21,22,23">WITH delivered AS (
+    SELECT customer_id, amount
+    FROM   dbo.orders
+    WHERE  status = 'Delivered'
+),
+per_customer AS (
+    SELECT customer_id, SUM(amount) AS total
+    FROM   delivered
+    GROUP BY customer_id
+),
+labelled AS (
+    SELECT c.customer_name, c.city, p.total,
+           CASE WHEN p.total &gt; (SELECT AVG(total) FROM per_customer)
+                THEN 'Above' ELSE 'Below' END AS vs_avg
+    FROM   per_customer p
+    JOIN   dbo.customers c ON c.customer_id = p.customer_id
+)
+SELECT city,
+       COUNT(*)   AS buyers,
+       SUM(total) AS revenue,
+       SUM(CASE WHEN vs_avg = 'Above' THEN 1 ELSE 0 END) AS big_spenders
+FROM   labelled
+GROUP BY city
+ORDER BY revenue DESC;</pre><p class="addnote">Highlighted lines are new in this step.</p><p class="olab">What you should see</p><pre class="out">city    buyers  revenue  big_spenders
+------  ------  -------  ------------
+Mumbai  2       11800    1
+Pune    2       11700    1
+Delhi   1       6500     1
+
+(3 rows affected)</pre><p>Each CTE does one job, and we tested each one before adding the next. If a number looks wrong, run the CTE before it and look.</p>
+    </div>
+    <div class="panel">
+<pre class="code">SELECT city,
+       COUNT(*)   AS buyers,
+       SUM(total) AS revenue,
+       SUM(CASE WHEN total &gt; (SELECT AVG(t2.total)
+                              FROM (SELECT SUM(amount) AS total
+                                    FROM   dbo.orders
+                                    WHERE  status = 'Delivered'
+                                    GROUP BY customer_id) AS t2)
+                THEN 1 ELSE 0 END) AS big_spenders
+FROM   (SELECT c.city, p.total
+        FROM   (SELECT customer_id, SUM(amount) AS total
+                FROM   dbo.orders
+                WHERE  status = 'Delivered'
+                GROUP BY customer_id) AS p
+        JOIN   dbo.customers c ON c.customer_id = p.customer_id) AS x
+GROUP BY city
+ORDER BY revenue DESC;</pre><p class="olab">What you should see</p><pre class="out">city    buyers  revenue  big_spenders
+------  ------  -------  ------------
+Mumbai  2       11800    1
+Pune    2       11700    1
+Delhi   1       6500     1
+
+(3 rows affected)</pre><p>Same answer. But you must read it from the inside out, the "total per customer" logic is written twice, and it is hard to test one part. <b>This is why we use CTEs for multi-step transformations.</b></p><div class="tw"><table><tr><th>Step</th><th>CTE</th><th>Rows after the step</th></tr><tr><td>1. Clean</td><td>delivered</td><td>9 orders</td></tr><tr><td>2. Summarise</td><td>per_customer</td><td>5 customers</td></tr><tr><td>3. Enrich</td><td>labelled</td><td>5 customers with name, city, label</td></tr><tr><td>4. Report</td><td>main SELECT</td><td>3 cities</td></tr></table></div><p class="remember"><mark>Big query? Write one CTE per step, run after each step, and keep the final SELECT short.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>A city's revenue looks too high. Which step do you check first?<span class="hint">Show answer</span></summary><div class="a">Run step 1 (delivered): are cancelled orders getting in?</div></details><details class="q"><summary><span class="qn">2</span>Why is Vikram not counted in Delhi?<span class="hint">Show answer</span></summary><div class="a">He has no delivered orders, so he never reaches per_customer.</div></details></div>
+</section>
+
+<section class="page" data-title="Choosing the right tool, and writing fast queries" data-short="Choosing">
+  <p class="kicker">Topic 13</p>
+  <h1>Choosing the right tool, and writing fast queries</h1>
+  <p class="lead">Subquery, JOIN, inline view or CTE: often all four give the same rows. Choose the one that is correct, clear and does the least work.</p>
+  <div class="parts">
+    <div class="tablist" role="tablist"><button>JOIN can repeat rows, IN does not</button><button>Which one when</button><button>Tips for readable, fast queries</button></div>
+    <div class="panel">
+<pre class="code">SELECT c.customer_name
+FROM   dbo.customers c
+JOIN   dbo.orders o ON o.customer_id = c.customer_id
+ORDER BY c.customer_name;</pre><p class="olab">What you should see</p><pre class="out">customer_name
+-------------
+Ishaan
+Ishaan
+Ishaan
+Kavya
+Kavya
+Kavya
+Rohan
+Rohan
+Sneha
+Sneha
+Tara
+Tara
+
+(12 rows affected)</pre><p>A JOIN returns one row per matching order: Ishaan three times.</p><pre class="code">SELECT c.customer_name
+FROM   dbo.customers c
+WHERE  c.customer_id IN (SELECT o.customer_id FROM dbo.orders o)
+ORDER BY c.customer_name;</pre><p class="olab">What you should see</p><pre class="out">customer_name
+-------------
+Ishaan
+Kavya
+Rohan
+Sneha
+Tara
+
+(5 rows affected)</pre><p>IN (or EXISTS) only asks "has this customer ordered?": one row each. Use a JOIN when you need columns from the other table.</p>
+    </div>
+    <div class="panel">
+<div class="tw"><table><tr><th>You need</th><th>Use</th></tr><tr><td>Compare with one value (an average, a max)</td><td>Single-row subquery</td></tr><tr><td>Check against a list</td><td>IN / ANY / ALL subquery</td></tr><tr><td>Has a match / has no match</td><td>EXISTS / NOT EXISTS</td></tr><tr><td>A value per row from a related group</td><td>Correlated subquery, or a grouped inline view + JOIN</td></tr><tr><td>Columns from both tables</td><td>JOIN</td></tr><tr><td>Several steps, or the same result used twice</td><td>CTE</td></tr></table></div>
+    </div>
+    <div class="panel">
+<div class="tw"><table><tr><th>Tip</th><th>Why</th></tr><tr><td>Run the inner part alone first</td><td>You see its result and catch mistakes early</td></tr><tr><td>Filter early (WHERE in the first CTE)</td><td>Every later step works on fewer rows</td></tr><tr><td>Select only the columns you need</td><td>Less data to read and carry through each step</td></tr><tr><td>NOT EXISTS instead of NOT IN</td><td>No NULL trap; stops at the first match</td></tr><tr><td>Avoid a correlated subquery per row on big tables</td><td>A grouped inline view or CTE + JOIN works it out once</td></tr><tr><td>One job per CTE, with a clear name</td><td>Anyone can read and test the steps</td></tr><tr><td>ORDER BY only in the final query</td><td>Inside a subquery or CTE it gives Msg 1033</td></tr></table></div><pre class="code">SELECT emp_name
+FROM   dbo.employees
+WHERE  salary &gt; (SELECT AVG(salary) FROM dbo.employees ORDER BY 1);</pre><p class="olab">What you should see</p><pre class="out">Msg 1033: The ORDER BY clause is invalid in views, inline functions, derived tables, subqueries, and common table expressions, unless TOP, OFFSET or FOR XML is also specified.</pre><p class="remember"><mark>Correct first, then clear, then fast. Test every step.</mark></p>
+    </div>
+  </div><div class="check"><h3>Check yourself</h3><details class="q"><summary><span class="qn">1</span>Customers JOIN orders returns Ishaan three times. How do you get each customer once?<span class="hint">Show answer</span></summary><div class="a">Use <code>WHERE customer_id IN (SELECT customer_id FROM dbo.orders)</code>, or EXISTS.</div></details><details class="q"><summary><span class="qn">2</span>Where does ORDER BY go when you use a CTE?<span class="hint">Show answer</span></summary><div class="a">In the main (final) SELECT.</div></details></div>
+</section>
+
+<section class="page" data-title="Module 8 at a glance" data-short="Recap">
+  <p class="kicker">Recap</p>
+  <h1>Module 8 at a glance</h1>
+  <p class="lead">Ten lines to revise before the assessment.</p>
+  <ol class="recap">
+    <li>A <b>subquery</b> is a SELECT in brackets inside another query. Build it inside first: run the inner part, then add the outer part.</li>
+    <li><b>Single-row</b>: one value, used with =, &gt;, &lt;. More than one row gives <b>Msg 512</b>; more than one column gives <b>Msg 116</b>.</li>
+    <li><b>Multiple-row</b>: a list, used with IN, NOT IN, ANY, ALL. &gt; ANY = more than the smallest, &gt; ALL = more than the biggest.</li>
+    <li><b>NOT IN + a NULL in the list = no rows.</b> Filter the NULL out, or use NOT EXISTS.</li>
+    <li><b>Nested</b> subqueries run from the innermost outwards (second highest salary = three levels).</li>
+    <li><b>Correlated</b> subqueries use an outer column (e.dept_id) and run once per outer row. Alias both copies.</li>
+    <li><b>EXISTS</b> = "is there at least one row?". SELECT 1 inside is fine.</li>
+    <li><b>Inline view</b>: (SELECT ...) AS name in FROM. Name the view and every calculated column.</li>
+    <li><b>CTE</b>: WITH name AS (query) main query. Semicolon before WITH (Msg 319), one statement only, commas between CTEs, ORDER BY only at the end (Msg 1033).</li>
+    <li><b>Long query = steps.</b> One CTE per step, run after each step, filter early, select only what you need.</li>
+  </ol>
+  <div class="callout info"><span class="t">Before Module 9</span>Finish the Module 8 practice bank and take the Module 8 assessment (pass mark 35 / 50).</div>
+</section>
+
+<div class="pager" id="pager">
+  <button class="prev" id="prevBtn"><small>Previous</small><span id="prevName"></span></button>
+  <button class="next" id="nextBtn"><small>Next</small><span id="nextName"></span></button>
+</div>
+<p class="keys">Tip: press <kbd>&larr;</kbd> and <kbd>&rarr;</kbd> to move between topics.</p>
+<footer>
+  <span>SQL for Data Engineering, Module 8 notes</span>
+  <span>Curriculum designed and taught by <b>Siddhant Deepak Kumar Pradhan</b></span>
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  var pages=[].slice.call(document.querySelectorAll('.page'));
+  var KEY='ibi_sql_m8_notes';
+  var state={i:0,done:{}};
+  try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object'){state.done=s.done||{};}}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({done:state.done}));}catch(e){}}
+
+  /* ---- SQL highlighter (offline) ---- */
+  var KW='WITH|EXISTS|ANY|SOME|ALL|JOIN|INNER|LEFT|RIGHT|FULL|OUTER|CROSS|ON|UNION|INTERSECT|EXCEPT|MINUS|ROLLUP|TIES|PERCENT|OFFSET|FETCH|NEXT|ROWS|ONLY|LIMIT|NULLS|LAST|DISTINCT|TOP|HAVING|GROUP|LIKE|BETWEEN|IN|IS|ANY|ALL|EXISTS|PRIMARY|KEY|FOREIGN|REFERENCES|UNIQUE|CHECK|DEFAULT|CONSTRAINT|CASCADE|ON|ALTER|ADD|DROP|CASE|WHEN|THEN|ELSE|END|WITHIN|ALTER|ADD|COLUMN|TRUNCATE|MERGE|USING|WHEN|MATCHED|THEN|SET|OUTPUT|BULK|WITH|FORMAT|FIRSTROW|GRANT|REVOKE|DENY|TO|USER|WITHOUT|LOGIN|EXECUTE|EXEC|REVERT|BEGIN|TRANSACTION|COMMIT|ROLLBACK|SAVE|XACT_ABORT|SELECT|FROM|WHERE|GROUP|BY|ORDER|HAVING|INSERT|INTO|VALUES|UPDATE|DELETE|CREATE|TABLE|DATABASE|DROP|IF|EXISTS|USE|GO|AS|AND|OR|NOT|NULL|PRIMARY|KEY|REFERENCES|DEFAULT|DESC|ASC|TOP|OFFSET|ROWS|FETCH|FIRST|ONLY|INT|BIGINT|SMALLINT|TINYINT|BIT|DECIMAL|FLOAT|VARCHAR|NVARCHAR|CHAR|NCHAR|DATE|TIME|DATETIME|DATETIME2|MAX|DISTINCT|JOIN|ON';
+  var FN='GROUPING|UPPER|LOWER|TRIM|LTRIM|RTRIM|LEN|SUBSTRING|CHARINDEX|REPLACE|CONCAT|STRING_AGG|GETDATE|SYSDATETIME|DATEADD|DATEDIFF|DATEPART|FORMAT|CONVERT|CAST|TRY_CAST|YEAR|MONTH|DAY|EOMONTH|ROUND|FLOOR|CEILING|ABS|POWER|SQRT|RAND|ISNULL|COALESCE|NULLIF|NVL|MIN|MAX|AVG|USER_NAME|SUM|COUNT|CAST|DATALENGTH|SERVERPROPERTY|SYSDATETIME|GETDATE';
+  var re=new RegExp("(--[^\\n]*)|(\\/\\*[\\s\\S]*?\\*\\/)|(N?'(?:[^']|'')*')|(@@\\w+)|(\\[[^\\]\\n]*\\])|\\b("+FN+")(?=\\s*\\()|\\b("+KW+")\\b|\\b(\\d+(?:\\.\\d+)?)\\b","gi");
+  function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function hlSQL(src){
+    var out='',last=0,m;re.lastIndex=0;
+    while((m=re.exec(src))){
+      out+=esc(src.slice(last,m.index));
+      var t=esc(m[0]),cls=m[1]||m[2]?'c':m[3]?'s':m[4]?'fn':m[5]?'id':m[6]?'fn':m[7]?'k':'num';
+      out+='<span class="'+cls+'">'+t+'</span>';last=re.lastIndex;
+    }
+    return out+esc(src.slice(last));
+  }
+  function hlPy(src){
+    return esc(src).replace(/(&quot;|")[^"\n]*"/g,function(x){return '<span class="s">'+x+'</span>';})
+      .replace(/\b(for|in|if|return|lambda|True|False|None)\b/g,'<span class="k">$1</span>')
+      .replace(/\b(sorted|get|items)\b/g,'<span class="fn">$1</span>');
+  }
+  [].forEach.call(document.querySelectorAll('pre.code'),function(pre){
+    var raw=pre.textContent;
+    pre.innerHTML=pre.getAttribute('data-lang')==='py'?hlPy(raw):hlSQL(raw);
+    var box=document.createElement('div');box.className='codebox';
+    var bar=document.createElement('div');bar.className='bar';
+    bar.innerHTML='<span>'+(pre.getAttribute('data-lang')==='py'?'Python':'SQL')+'</span>';
+    var b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';
+    b.addEventListener('click',function(){
+      function ok(){b.textContent='Copied';b.classList.add('done');setTimeout(function(){b.textContent='Copy';b.classList.remove('done');},1600);}
+      if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(raw).then(ok,fallback);}else{fallback();}
+      function fallback(){var ta=document.createElement('textarea');ta.value=raw;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(e){b.textContent='Select and copy';}document.body.removeChild(ta);}
+    });
+    bar.appendChild(b);pre.parentNode.insertBefore(box,pre);box.appendChild(bar);box.appendChild(pre);
+  });
+
+  [].forEach.call(document.querySelectorAll('details.q summary'),function(su){
+    var qt=document.createElement('span');qt.className='qt';
+    [].slice.call(su.childNodes).forEach(function(n){if(!(n.nodeType===1&&(n.classList.contains('qn')||n.classList.contains('hint'))))qt.appendChild(n);});
+    su.insertBefore(qt,su.querySelector('.hint'));
+  });
+  [].forEach.call(document.querySelectorAll('details.q'),function(d){d.addEventListener('toggle',function(){var h=d.querySelector('.hint');if(h)h.textContent=d.open?'Hide answer':'Show answer';});});
+
+  /* ---- highlighter marks ---- */
+  function sweep(scope){
+    [].forEach.call(scope.querySelectorAll('.remember'),function(r){r.classList.remove('on');void r.offsetWidth;
+      if(r.offsetParent!==null){setTimeout(function(){r.classList.add('on');},60);}});
+  }
+
+  /* ---- parts (tabs) ---- */
+  [].forEach.call(document.querySelectorAll('.parts'),function(parts){
+    var btns=[].slice.call(parts.querySelectorAll('.tablist button'));
+    var labels=btns.map(function(b){return b.textContent;});
+    var panels=[].slice.call(parts.querySelectorAll(':scope > .panel'));
+    btns.forEach(function(b,i){
+      b.setAttribute('role','tab');b.setAttribute('type','button');
+      b.innerHTML='<span class="d">'+(i+1)+'</span>'+b.textContent;
+      b.addEventListener('click',function(){showPart(i,true);});
+      var p=panels[i];p.setAttribute('role','tabpanel');
+      if(i<panels.length-1){
+        var nx=document.createElement('div');nx.className='nextpart';
+        nx.innerHTML='<button type="button">Next part: '+labels[i+1]+' <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>';
+        nx.querySelector('button').addEventListener('click',function(){showPart(i+1,true);parts.scrollIntoView({behavior:'smooth',block:'start'});});
+        p.appendChild(nx);
+      }
+    });
+    function showPart(k,user){
+      btns.forEach(function(b,j){b.setAttribute('aria-selected',j===k?'true':'false');b.tabIndex=j===k?0:-1;});
+      panels.forEach(function(p,j){p.classList.toggle('show',j===k);});
+      var tl=btns[k].parentNode;tl.scrollLeft=Math.max(0,btns[k].offsetLeft-tl.offsetLeft-12);
+      if(user)sweep(panels[k]);
+    }
+    parts._reset=function(){showPart(0,false);};
+    showPart(0,false);
+  });
+
+  /* ---- rail + cover toc ---- */
+  var rail=document.getElementById('railList'),toc=document.getElementById('coverToc');
+  pages.forEach(function(p,i){
+    var li=document.createElement('li');
+    var label=i===0?'&#9733;':(i===pages.length-1?'&#10003;':i);
+    li.innerHTML='<button type="button"><span class="n">'+label+'</span><span>'+p.getAttribute('data-short')+'</span></button>';
+    li.querySelector('button').addEventListener('click',function(){go(i);document.body.classList.remove('menu');});
+    rail.appendChild(li);
+    if(i>0&&i<pages.length-1){
+      var t=document.createElement('li');
+      t.innerHTML='<button type="button"><span class="n">'+i+'</span>'+p.getAttribute('data-title')+'</button>';
+      t.querySelector('button').addEventListener('click',function(){go(i);});
+      toc.appendChild(t);
+    }
+  });
+  [].forEach.call(document.querySelectorAll('[data-go]'),function(b){b.addEventListener('click',function(){go(+b.getAttribute('data-go'));});});
+
+  var prevBtn=document.getElementById('prevBtn'),nextBtn=document.getElementById('nextBtn');
+  prevBtn.addEventListener('click',function(){go(state.i-1);});
+  nextBtn.addEventListener('click',function(){state.done[state.i]=1;save();go(state.i+1);});
+
+  function render(){
+    var lis=rail.children,total=pages.length-2,doneN=0;
+    for(var j=0;j<lis.length;j++){
+      lis[j].classList.toggle('active',j===state.i);
+      lis[j].classList.toggle('done',!!state.done[j]);
+      if(state.done[j]&&j>0&&j<pages.length-1)doneN++;
+    }
+    document.getElementById('bar').style.width=(doneN/total*100)+'%';
+    document.getElementById('count').innerHTML=(state.i>0&&state.i<pages.length-1?'<span class="cur">Topic '+state.i+' of '+total+'</span>':'')+'<span>'+doneN+' of '+total+' topics done</span>';
+    prevBtn.hidden=state.i===0;nextBtn.hidden=state.i===pages.length-1;
+    if(state.i>0)document.getElementById('prevName').textContent=pages[state.i-1].getAttribute('data-short');
+    if(state.i<pages.length-1)document.getElementById('nextName').textContent=pages[state.i+1].getAttribute('data-title');
+  }
+  function go(i,noScroll){
+    if(i<0||i>=pages.length)return;
+    pages.forEach(function(p,j){p.classList.toggle('active',j===i);});
+    state.i=i;
+    var pr=pages[i].querySelector('.parts');if(pr&&pr._reset)pr._reset();
+    try{if(history.replaceState){history.replaceState(null,'','#t'+i);}}catch(_){}
+    render();
+    if(!noScroll)window.scrollTo({top:0,behavior:'auto'});
+    sweep(pages[i]);
+    document.title=pages[i].getAttribute('data-title')+' | SQL Module 8 Notes';
+  }
+  document.addEventListener('keydown',function(e){
+    var tag=(e.target&&e.target.tagName)||'';
+    if(/INPUT|TEXTAREA|SELECT/.test(tag)||e.metaKey||e.ctrlKey||e.altKey)return;
+    if(e.key==='ArrowRight'){nextBtn.hidden||nextBtn.click();}
+    if(e.key==='ArrowLeft'){prevBtn.hidden||go(state.i-1);}
+  });
+  var mb=document.getElementById('menuBtn');
+  mb.addEventListener('click',function(){var on=document.body.classList.toggle('menu');mb.setAttribute('aria-expanded',on?'true':'false');});
+  document.getElementById('main').addEventListener('click',function(){document.body.classList.remove('menu');});
+  window.addEventListener('hashchange',function(){var m=/^#t(\d+)$/.exec(location.hash);if(m&&+m[1]!==state.i)go(Math.min(+m[1],pages.length-1));});
+  var h=/^#t(\d+)$/.exec(location.hash);
+  go(h?Math.min(+h[1],pages.length-1):0,true);
+})();
+</script>
+<script>
+[].forEach.call(document.querySelectorAll('pre.code[data-add]'),function(pre){
+  var add=pre.getAttribute('data-add').split(',').map(Number), lines=pre.innerHTML.split('\n');
+  pre.innerHTML=lines.map(function(l,i){return add.indexOf(i)>=0?'<span class="addl">'+l+'</span>':l;}).join('\n');
+});
+</script></body>
+</html>
